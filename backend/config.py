@@ -47,5 +47,5 @@ def check_settings() -> None:
     }.items() if not v]
     if missing:
         raise SystemExit(f"Missing required env vars: {', '.join(missing)} (copy .env.example to .env)")
-    if not (settings.smtp_host and settings.smtp_user and settings.smtp_pass):
-        print("[config] SMTP_* not fully set: emails will fail until you configure SMTP.")
+    if not os.getenv("RESEND_API_KEY") and not (settings.smtp_host and settings.smtp_user and settings.smtp_pass):
+        print("[config] RESEND_API_KEY not set: emails will fail until you configure it.")

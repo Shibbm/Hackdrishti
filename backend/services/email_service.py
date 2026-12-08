@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from config import settings
 from database import get_db, utcnow
+from resend_mail import resend_enabled, send_via_resend
 from services.hackathon_fetcher import to_date
 
 log = logging.getLogger("hackdrishti.email")
@@ -94,8 +95,10 @@ def build_top5_text(hackathons: list[dict]) -> str:
 # --------------------------------------------------------------------------- #
 
 def send_email(to: list[str], subject: str, html_body: str, text_body: str) -> str:
+    if resend_enabled():  # RESEND_API_KEY set -> Resend API, no SMTP needed
+        return send_via_resend(to, subject, html_body, text_body)
     if not (settings.smtp_host and settings.smtp_user and settings.smtp_pass):
-        raise RuntimeError("SMTP is not configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS in .env")
+        raise RuntimeError("Email is not configured. Set RESEND_API_KEY in .env")
     msg = MIMEMultipart("alternative")
     name, addr = parseaddr(settings.mail_from or settings.smtp_user)
     msg["From"] = formataddr((name or "HackDrishti", addr or settings.smtp_user))

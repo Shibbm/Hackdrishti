@@ -1,34 +1,26 @@
 """
-HOD approval + student mail flow (Gmail SMTP).
+HOD approval + student mail flow (sent with the Resend API).
 
 send_hod_mail(hackathons)     -> HOD gets the Top 5 cards + "Allow & Send to Students" button
 send_student_mail(hackathons) -> after HOD approves, students get the same Top 5 + Google Form instruction
 
-Env: SMTP_USER, SMTP_PASS, HOD_EMAIL, STUDENT_EMAILS, GOOGLE_FORM_URL, FRONTEND_URL, BACKEND_URL
+Env: RESEND_API_KEY, HOD_EMAIL, STUDENT_EMAILS, GOOGLE_FORM_URL, FRONTEND_URL, BACKEND_URL
 """
 import html
 import logging
 import os
 import secrets
-import smtplib
-import ssl
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-from email.utils import formataddr, make_msgid
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
 from database import get_db, utcnow
+from resend_mail import send_via_resend
 from services.hackathon_fetcher import to_date
 
 load_dotenv()
 log = logging.getLogger("hackdrishti.approval_mail")
 
-SMTP_HOST = os.getenv("SMTP_HOST") or "smtp.gmail.com"
-SMTP_PORT = int(os.getenv("SMTP_PORT") or "465")
-SMTP_USER = os.getenv("SMTP_USER", "")
-SMTP_PASS = os.getenv("SMTP_PASS", "")
 HOD_EMAIL = os.getenv("HOD_EMAIL") or "shivamchauhan18090@gmail.com"
 STUDENT_EMAILS = [e.strip() for e in (os.getenv("STUDENT_EMAILS") or "shivam.24b1541068@abes.ac.in").split(",") if e.strip()]
 GOOGLE_FORM_URL = os.getenv("GOOGLE_FORM_URL") or "https://forms.gle/your-google-form-link"
@@ -106,22 +98,8 @@ def _text_list(hackathons: list[dict]) -> str:
 
 
 def _send(to: list[str], subject: str, html_body: str, text_body: str) -> str:
-    if not (SMTP_USER and SMTP_PASS):
-        raise RuntimeError("SMTP_USER / SMTP_PASS are not set")
-    if not to:
-        raise RuntimeError("No recipients")
-    msg = MIMEMultipart("alternative")
-    msg["From"] = formataddr(("HackDrishti", SMTP_USER))
-    msg["To"] = ", ".join(to)
-    msg["Subject"] = subject
-    msg_id = make_msgid(domain=SMTP_USER.split("@")[-1])
-    msg["Message-ID"] = msg_id
-    msg.attach(MIMEText(text_body, "plain", "utf-8"))
-    msg.attach(MIMEText(html_body, "html", "utf-8"))
-    with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ssl.create_default_context(), timeout=30) as server:
-        server.login(SMTP_USER, SMTP_PASS)
-        server.sendmail(SMTP_USER, to, msg.as_string())
-    return msg_id
+    """Sends through Resend (From: HackDrishti <onboarding@resend.dev>). Needs RESEND_API_KEY."""
+    return send_via_resend(to, subject, html_body, text_body)
 
 
 def _log(typ: str, to: list[str], subject: str, count: int, status: str, error: str | None = None) -> None:
