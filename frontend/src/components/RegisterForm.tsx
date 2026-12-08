@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
+import { api } from '../lib/api'
+import { ErrorBox } from './States'
+
+const EMPTY = { fullName: '', rollNo: '', branch: '', section: '', collegeEmail: '' }
+const BRANCHES = ['CSE', 'CSE (AI&ML)', 'CSE (DS)', 'CS', 'IT', 'CSIT', 'ECE', 'EN', 'ME', 'CE', 'MCA']
+
+export default function RegisterForm({ hackathonId, title }: { hackathonId: string; title: string }) {
+  const [f, setF] = useState(EMPTY)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [done, setDone] = useState(false)
+  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value })
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true); setErr('')
+    try {
+      await api.register({ ...f, hackathonId })
+      setDone(true); setF(EMPTY)
+    } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+
+  if (done)
+    return (
+      <div className="glass flex flex-col items-center gap-3 p-8 text-center">
+        <CheckCircle2 className="size-12 text-emerald-400" />
+        <h3 className="text-lg font-bold">You're registered for tracking!</h3>
+        <p className="text-sm text-slate-400">Your HOD can now see that you took <b className="text-slate-200">{title}</b>. Don't forget to also register on the official website.</p>
+        <button className="btn-ghost mt-2" onClick={() => setDone(false)}>Register another student</button>
+      </div>
+    )
+
+  return (
+    <form onSubmit={submit} className="glass space-y-4 p-6">
+      <div>
+        <h3 className="text-lg font-bold">I'm taking this hackathon</h3>
+        <p className="text-sm text-slate-400">All fields are compulsory. Saved for your HOD's tracking.</p>
+      </div>
+      <div><label className="label">Full Name</label><input className="input" required value={f.fullName} onChange={set('fullName')} placeholder="e.g. Sakshi Sharma" /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><label className="label">Roll No.</label><input className="input" required value={f.rollNo} onChange={set('rollNo')} placeholder="2400321530xxx" /></div>
+        <div><label className="label">Section</label><input className="input" required value={f.section} onChange={set('section')} placeholder="A" maxLength={10} /></div>
+      </div>
+      <div>
+        <label className="label">Branch</label>
+        <select className="input" required value={f.branch} onChange={set('branch')}>
+          <option value="" disabled>Select branch</option>
+          {BRANCHES.map((b) => <option key={b}>{b}</option>)}
+        </select>
+      </div>
+      <div><label className="label">College Email</label><input className="input" type="email" required value={f.collegeEmail} onChange={set('collegeEmail')} placeholder="name.rollno@abes.ac.in" /></div>
+      {err && <ErrorBox error={err} />}
+      <button className="btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : 'Register'}</button>
+    </form>
+  )
+}
