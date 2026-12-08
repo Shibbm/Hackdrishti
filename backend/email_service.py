@@ -4,7 +4,7 @@ HOD approval + student mail flow (sent with the Resend API).
 send_hod_mail(hackathons)     -> HOD gets the Top 5 cards + "Allow & Send to Students" button
 send_student_mail(hackathons) -> after HOD approves, students get the same Top 5 + Google Form instruction
 
-Env: RESEND_API_KEY, HOD_EMAIL, STUDENT_EMAILS, GOOGLE_FORM_URL, FRONTEND_URL, BACKEND_URL
+Env: RESEND_API_KEY, RESEND_FROM, RESEND_OWNER_EMAIL, HOD_EMAIL, STUDENT_EMAILS, GOOGLE_FORM_URL, FRONTEND_URL, BACKEND_URL
 """
 import html
 import logging
@@ -15,15 +15,12 @@ from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
 from database import get_db, utcnow
-from resend_mail import send_via_resend
+from resend_mail import MailError, env_list, send_mail
 from services.hackathon_fetcher import to_date
 
 load_dotenv()
 log = logging.getLogger("hackdrishti.approval_mail")
 
-HOD_EMAIL = os.getenv("HOD_EMAIL") or "shivamchauhan18090@gmail.com"
-STUDENT_EMAILS = [e.strip() for e in (os.getenv("STUDENT_EMAILS") or "shivam.24b1541068@abes.ac.in").split(",") if e.strip()]
-GOOGLE_FORM_URL = os.getenv("GOOGLE_FORM_URL") or "https://forms.gle/your-google-form-link"
 FRONTEND_URL = (os.getenv("FRONTEND_URL") or "https://frontend-git-main-shivam-singh-chauhans-projects-e38a8381.vercel.app").rstrip("/")
 BACKEND_URL = (os.getenv("BACKEND_URL") or "https://hackdrishti-backend.onrender.com").rstrip("/")
 TIMEZONE = os.getenv("TIMEZONE", "Asia/Kolkata")
@@ -97,9 +94,37 @@ def _text_list(hackathons: list[dict]) -> str:
         for i, h in enumerate(hackathons, 1))
 
 
-def _send(to: list[str], subject: str, html_body: str, text_body: str) -> str:
-    """Sends through Resend (From: HackDrishti <onboarding@resend.dev>). Needs RESEND_API_KEY."""
-    return send_via_resend(to, subject, html_body, text_body)
+def _hod_emails() -> list[str]:
+    to = env_list("HOD_EMAIL")
+    if not to:
+        raise MailError("HOD_EMAIL env set nahi hai. Render > Environment me HOD_EMAIL daalo.")
+    return to
+
+
+def _student_emails() -> list[str]:
+    to = env_list("STUDENT_EMAILS")
+    if not to:
+        raise MailError("STUDENT_EMAILS env set nahi hai. Render > Environment me comma se alag emails daalo.")
+    return to
+
+
+def _google_form_url() -> str:
+    url = os.getenv("GOOGLE_FORM_URL", "").strip()
+    if not url:
+        raise MailError("GOOGLE_FORM_URL env set nahi hai. Render > Environment me Google Form ka link daalo.")
+    return url
+
+
+def _send(to: list[str], subject: str, html_body: str, text_body: str) -> dict:
+    """Sends through Resend (RESEND_API_KEY, RESEND_FROM). See resend_mail.send_mail."""
+    return send_mail(to, subject, html_body, text_body)
+
+
+def _result(r: dict, count: int) -> dict:
+    out = {"status": "sent", "to": r["to"], "count": count, "messageId": r["id"]}
+    if r.get("note"):
+        out["note"] = r["note"]
+    return out
 
 
 def _log(typ: str, to: list[str], subject: str, count: int, status: str, error: str | None = None) -> None:
@@ -119,6 +144,7 @@ def send_hod_mail(hackathons: list[dict]) -> dict:
     hackathons = hackathons[:5]
     if not hackathons:
         return {"status": "skipped", "reason": "No Live Hackathons Found"}
+    to = _hod_emails()
     token = secrets.token_urlsafe(32)
     get_db().approval_tokens.insert_one({"token": token, "hackathons": hackathons, "createdAt": utcnow()})
     approve_url = f"{BACKEND_URL}/api/approve/{token}"
@@ -128,15 +154,14 @@ def send_hod_mail(hackathons: list[dict]) -> dict:
       <tr><td align="center" style="padding:10px 0 6px;">{_button(approve_url, 'Allow & Send to Students', '#16a34a', big=True)}</td></tr>
       <tr><td align="center" style="font-size:12px;color:#6b7280;padding:8px 0;">Clicking the button sends these hackathons to all students.</td></tr>"""
     text = _text_list(hackathons) + f"\n\nAllow & Send to Students: {approve_url}"
-    to = [HOD_EMAIL]
     try:
-        mid = _send(to, subject, _layout(f"Top {len(hackathons)} Hackathons · Waiting for HOD approval", body), text)
+        r = _send(to, subject, _layout(f"Top {len(hackathons)} Hackathons · Waiting for HOD approval", body), text)
     except Exception as e:
         _log("hod-approval", to, subject, len(hackathons), "failed", str(e))
         get_db().approval_tokens.delete_one({"token": token})
         raise
-    _log("hod-approval", to, subject, len(hackathons), "sent")
-    return {"status": "sent", "to": to, "count": len(hackathons), "messageId": mid}
+    _log("hod-approval", r["to"], subject, len(hackathons), "sent")
+    return _result(r, len(hackathons))
 
 
 def send_student_mail(hackathons: list[dict]) -> dict:
@@ -144,6 +169,7 @@ def send_student_mail(hackathons: list[dict]) -> dict:
     hackathons = hackathons[:5]
     if not hackathons:
         return {"status": "skipped", "reason": "No Live Hackathons Found"}
+    to, form_url = _student_emails(), _google_form_url()
     subject = f"HackDrishti: Top {len(hackathons)} Hackathons (Approved by HOD)"
     instruction = """
       <tr><td style="padding:0 0 16px 0;">
@@ -155,19 +181,18 @@ def send_student_mail(hackathons: list[dict]) -> dict:
       </td></tr>"""
     body = instruction + _cards(hackathons) + f"""
       <tr><td align="center" style="padding:10px 0 6px;">
-        {_button(FRONTEND_URL, 'Register on HackDrishti')}&nbsp;&nbsp;{_button(GOOGLE_FORM_URL, 'Fill Google Form (Compulsory)', '#16a34a')}
+        {_button(FRONTEND_URL, 'Register on HackDrishti')}&nbsp;&nbsp;{_button(form_url, 'Fill Google Form (Compulsory)', '#16a34a')}
       </td></tr>"""
     text = ("HackDrishti pe Register karo, fir Google Form bharna COMPULSORY hai, tabhi registration complete hoga.\n\n"
             + _text_list(hackathons)
-            + f"\n\nRegister on HackDrishti: {FRONTEND_URL}\nGoogle Form (Compulsory): {GOOGLE_FORM_URL}")
-    to = STUDENT_EMAILS
+            + f"\n\nRegister on HackDrishti: {FRONTEND_URL}\nGoogle Form (Compulsory): {form_url}")
     try:
-        mid = _send(to, subject, _layout(f"Top {len(hackathons)} Hackathons · Approved by HOD", body), text)
+        r = _send(to, subject, _layout(f"Top {len(hackathons)} Hackathons · Approved by HOD", body), text)
     except Exception as e:
         _log("student-approved", to, subject, len(hackathons), "failed", str(e))
         raise
-    _log("student-approved", to, subject, len(hackathons), "sent")
-    return {"status": "sent", "to": to, "count": len(hackathons), "messageId": mid}
+    _log("student-approved", r["to"], subject, len(hackathons), "sent")
+    return _result(r, len(hackathons))
 
 
 def get_top5_upcoming() -> list[dict]:

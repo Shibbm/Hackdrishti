@@ -37,6 +37,6 @@ def rate_limit(name: str, limit: int, window_sec: int):
             while q and now - q[0] > window_sec:
                 q.popleft()
             if len(q) >= limit:
-                raise HTTPException(429, "Too many requests, please try again later")
+                raise HTTPException(429, "Thoda ruk ke try karo, bahut baar try kar liya")
             q.append(now)
     return dep

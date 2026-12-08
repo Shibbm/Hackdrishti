@@ -29,9 +29,11 @@ export default function RegisterForm({ hackathonId, title }: { hackathonId: stri
         <CheckCircle2 className="size-12 text-emerald-400" />
         <h3 className="text-lg font-bold">You're registered for tracking!</h3>
         <p className="text-sm text-slate-400">Your HOD can now see that you took <b className="text-slate-200">{title}</b>. Don't forget to also register on the official website.</p>
-        <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success mt-2">
-          Fill Google Form (Compulsory) <ExternalLink className="size-4" />
-        </a>
+        {GOOGLE_FORM_URL && (
+          <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success mt-2">
+            Fill Google Form (Compulsory) <ExternalLink className="size-4" />
+          </a>
+        )}
         <p className="text-xs font-medium text-amber-300">{GOOGLE_FORM_NOTE}</p>
         <button className="btn-ghost mt-2" onClick={() => setDone(false)}>Register another student</button>
       </div>
@@ -59,9 +61,11 @@ export default function RegisterForm({ hackathonId, title }: { hackathonId: stri
       {err && <ErrorBox error={err} />}
       <button className="btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : 'Register'}</button>
       <p className="text-center text-xs font-medium text-amber-300">{GOOGLE_FORM_NOTE}</p>
-      <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success w-full">
-        Fill Google Form (Compulsory) <ExternalLink className="size-4" />
-      </a>
+      {GOOGLE_FORM_URL && (
+        <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success w-full">
+          Fill Google Form (Compulsory) <ExternalLink className="size-4" />
+        </a>
+      )}
     </form>
   )
 }

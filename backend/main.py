@@ -3,6 +3,7 @@ HackDrishti API - FastAPI
 Run:  python main.py
 Docs: http://localhost:8000/docs
 """
+import html
 import logging
 from contextlib import asynccontextmanager
 
@@ -19,6 +20,7 @@ from services.hackathon_store import is_stale, refresh_in_background
 from services.scheduler import start_scheduler, stop_scheduler
 from email_service import get_top5_upcoming, send_hod_mail, send_student_mail
 from scheduler import start_approval_scheduler, stop_approval_scheduler
+from resend_mail import MailError
 from security import rate_limit
 from fastapi import Depends
 
@@ -102,17 +104,32 @@ def approve_and_send(token: str):
     if not doc:
         return _approval_page("Link expired", "This approval link is invalid or was already used.", "#dc2626", 404)
     try:
-        send_student_mail(doc.get("hackathons", []))
+        r = send_student_mail(doc.get("hackathons", []))
     except Exception as e:  # noqa: BLE001
         logging.exception("Student mail failed")
         db.approval_tokens.insert_one(doc)  # keep the link usable so HOD can retry
-        return _approval_page("Mail failed", f"Could not send mail to students: {e}", "#dc2626", 500)
-    return _approval_page("Approved! Mail sent to students.", "The Top 5 hackathons have been sent to all students.", "#16a34a")
+        msg = e.message if isinstance(e, MailError) else str(e)
+        return _approval_page("Mail failed", f"Could not send mail to students: {html.escape(msg)}", "#dc2626", 500)
+    extra = f"<br><b>{html.escape(r['note'])}</b>" if r.get("note") else ""
+    return _approval_page("Approved! Mail sent to students.", "The Top 5 hackathons have been sent to all students." + extra, "#16a34a")
+
+
+def _send_hod_now() -> dict:
+    try:
+        return send_hod_mail(get_top5_upcoming())
+    except MailError as e:
+        raise HTTPException(e.status, e.message)
 
 
 @app.get("/api/test-send-hod", dependencies=[Depends(rate_limit("test-send-hod", 3, 600))])
 def test_send_hod():
-    return send_hod_mail(get_top5_upcoming())
+    return _send_hod_now()
+
+
+@app.api_route("/api/send-hod", methods=["GET", "POST"], dependencies=[Depends(rate_limit("send-hod", 3, 600))])
+def send_hod():
+    """Sends the Top 5 approval mail to HOD right now (same mail the Wed/Fri cron sends)."""
+    return _send_hod_now()
 
 
 if __name__ == "__main__":
