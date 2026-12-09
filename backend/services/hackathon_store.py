@@ -1,100 +1,91 @@
-"""Syncs live scraped hackathons into MongoDB and serves them with fresh status."""
-import logging
+import json
 import os
-import re
 import threading
-from datetime import timedelta
+import time
+from datetime import datetime, timezone
 
-from pymongo import UpdateOne
-
-from config import settings
-from database import get_db, utcnow
 from services.hackathon_fetcher import compute_status, fetch_all_live_hackathons
 
-log = logging.getLogger("hackdrishti.store")
+CACHE_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "hackathons_cache.json")
+CACHE_TTL_SECONDS = 6 * 60 * 60  # 6 hours
+
+CACHE = {"items": [], "updated_at": None, "last_run": None, "error": None}
 _lock = threading.Lock()
+_refreshing = False
 
+def _now():
+    return datetime.now(timezone.utc).isoformat()
 
-def refresh_hackathons(trigger: str = "manual") -> dict:
-    """
-    Scrapes all sources and syncs MongoDB:
-      - upserts every live hackathon
-      - for sources that succeeded, removes hackathons they no longer list
-      - for sources that failed, keeps their last REAL data (still filtered by deadline on read)
-    Only one refresh runs at a time.
-    """
-    with _lock:
-        db = get_db()
-        started = utcnow()
-        result = fetch_all_live_hackathons()
-        items, report = result["hackathons"], result["report"]
-        if items:
-            db.hackathons.bulk_write([
-                UpdateOne(
-                    {"source": h["source"], "externalId": h["externalId"]},
-                    {"$set": {**h, "lastSeenAt": started, "updatedAt": started}, "$setOnInsert": {"createdAt": started}},
-                    upsert=True,
-                ) for h in items
-            ], ordered=False)
-        ok_sources = [s for s, r in report.items() if r["ok"]]
-        if ok_sources:
-            db.hackathons.delete_many({"source": {"$in": ok_sources}, "lastSeenAt": {"$lt": started}})
-        run = {"trigger": trigger, "startedAt": started, "finishedAt": utcnow(), "total": len(items), "report": report}
-        db.fetch_runs.insert_one(run)
-        log.info("[store] refresh (%s) done: %d live hackathons", trigger, len(items))
-        return run
+def _save():
+    try:
+        os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
+        with open(CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(CACHE, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"[hackathon_store] save failed: {e}")
 
+def _load():
+    try:
+        if os.path.exists(CACHE_FILE):
+            with open(CACHE_FILE, encoding="utf-8") as f:
+                data = json.load(f)
+                CACHE.update(data)
+    except Exception as e:
+        print(f"[hackathon_store] load failed: {e}")
 
-def refresh_in_background(trigger: str) -> None:
-    def _run():
-        try:
-            refresh_hackathons(trigger)
-        except Exception as e:  # noqa: BLE001
-            log.error("[store] background refresh failed: %s", e)
-    threading.Thread(target=_run, daemon=True).start()
+_load()
 
+def is_stale():
+    if not CACHE.get("updated_at"):
+        return True
+    try:
+        last = datetime.fromisoformat(CACHE["updated_at"])
+        return (datetime.now(timezone.utc) - last).total_seconds() > CACHE_TTL_SECONDS
+    except Exception:
+        return True
 
-def is_refreshing() -> bool:
-    return _lock.locked()
+def is_refreshing():
+    return _refreshing
 
+def last_run():
+    return CACHE.get("last_run") or {}
 
-def last_run() -> dict | None:
-    return get_db().fetch_runs.find_one(sort=[("finishedAt", -1)])
+def with_status(items):
+    out = []
+    for h in items or []:
+        h = dict(h)
+        h["status"] = compute_status(h)
+        out.append(h)
+    return out
 
+def get_live_hackathons():
+    return with_status(CACHE.get("items") or [])
 
-def is_stale() -> bool:
-    run = last_run()
-    return not run or utcnow() - run["finishedAt"] > timedelta(hours=settings.refresh_hours)
+def refresh_hackathons(force=False):
+    global _refreshing
+    if _refreshing and not force:
+        return CACHE.get("items") or []
+    _refreshing = True
+    started = time.time()
+    try:
+        items = fetch_all_live_hackathons()
+        with _lock:
+            CACHE["items"] = items
+            CACHE["updated_at"] = _now()
+            CACHE["error"] = None
+            CACHE["last_run"] = {"started_at": _now(), "count": len(items), "duration_sec": round(time.time() - started, 2), "ok": True}
+            _save()
+        return items
+    except Exception as e:
+        with _lock:
+            CACHE["error"] = str(e)
+            CACHE["last_run"] = {"started_at": _now(), "count": 0, "duration_sec": round(time.time() - started, 2), "ok": False, "error": str(e)}
+            _save()
+        return CACHE.get("items") or []
+    finally:
+        _refreshing = False
 
-
-def with_status(doc: dict, now=None) -> dict:
-    status, soon = compute_status(doc, now)
-    return {**doc, "status": "ongoing" if status == "unknown" else status, "endingSoon": soon, "_ended": status == "ended"}
-
-
-def get_live_hackathons(status: str | None = None, source: str | None = None,
-                        mode: str | None = None, q: str | None = None) -> dict:
-    now = utcnow()
-    flt: dict = {"$or": [{"deadline": {"$gte": now}}, {"deadline": None}]}
-    if source:
-        flt["source"] = source
-    if mode:
-        flt["mode"] = mode
-    if q:
-        flt["title"] = {"$regex": re.escape(q), "$options": "i"}
-
-    docs = [with_status(d, now) for d in get_db().hackathons.find(flt).sort("deadline", 1)]
-    live = [d for d in docs if not d.pop("_ended")]
-    counts = {
-        "all": len(live),
-        "ongoing": sum(d["status"] == "ongoing" for d in live),
-        "upcoming": sum(d["status"] == "upcoming" for d in live),
-        "endingSoon": sum(bool(d["endingSoon"]) for d in live),
-    }
-    if status == "ongoing":
-        live = [d for d in live if d["status"] == "ongoing"]
-    elif status == "upcoming":
-        live = [d for d in live if d["status"] == "upcoming"]
-    elif status == "endingSoon":
-        live = [d for d in live if d["endingSoon"]]
-    return {"hackathons": live, "counts": counts}
+def refresh_in_background(reason="manual"):
+    t = threading.Thread(target=refresh_hackathons, kwargs={"force": True}, daemon=True)
+    t.start()
+    return True
