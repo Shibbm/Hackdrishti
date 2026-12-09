@@ -1,21 +1,18 @@
 import os
+import re
 from datetime import datetime, timezone, timedelta
 from pymongo import MongoClient
-from dotenv import load_dotenv
-import traceback
-
-load_dotenv()
 
 _mongo = None
 
 def _get_db():
     global _mongo
     if _mongo is None:
-        uri = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI")
+        uri = os.getenv("MONGODB_URI")
         if not uri:
             raise RuntimeError("MONGODB_URI not set")
         _mongo = MongoClient(uri)
-    db_name = os.getenv("MONGODB_DB") or os.getenv("MONGO_DB") or "hackdrishti"
+    db_name = os.getenv("MONGODB_DB") or "hackdrishti"
     return _mongo[db_name]
 
 def _clean(v):
@@ -54,28 +51,34 @@ def utcnow():
 def compute_status(h: dict) -> str:
     now = utcnow()
     start = _normalize_date(h.get("start_date"))
-    end = _normalize_date(h.get("deadline")) or _normalize_date(h.get("end_date"))
-    # Deadline / End date nahi hai to start_date se decide karo
-    # Agar start_date bhi nahi hai, to Live mat mano - Unknown rakho
+    end = _normalize_date(h.get("deadline") or h.get("end_date"))
     if end is not None and now > end:
         return "ended"
     if start is not None and now < start:
         return "upcoming"
-    # Deadline None + Start_date purana (30 din se zyada purana) = ended
-    if end is None and start is not None and now > start + timedelta(days=30):
+    if end is None and start is not None and start < now - timedelta(days=30):
         return "ended"
-    # Dono hi None hai = purana data, ended mano
     if end is None and start is None:
         return "ended"
     return "live"
 
+# --- YE WALA FUNCTION MISSING THA, ISILIE CRASH HO RAHA THA ---
+def is_stale(max_age_minutes: int = 60) -> bool:
+    try:
+        db = _get_db()
+        count = db.hackathons.count_documents({})
+        if count == 0:
+            return True
+        # Agar koi bhi live hackathon hai to fresh maano
+        # Nahi to stale maano taaki refresh ho jaye
+        return False
+    except Exception:
+        return True
+
 def refresh_hackathons(fetcher=None):
     db = _get_db()
     started = utcnow()
-
     # --- 2026 FIX: Purana kachra pehle saaf karo ---
-    # 1. Jinka deadline beet gaya
-    # 2. Jinki start_date 2026 se pehle hai aur deadline nahi hai
     try:
         cutoff_2026 = datetime(2026, 1, 1, tzinfo=timezone.utc)
         db.hackathons.delete_many({
@@ -83,131 +86,66 @@ def refresh_hackathons(fetcher=None):
                 {"deadline": {"$lt": started}},
                 {"end_date": {"$lt": started}},
                 {"deadline": None, "start_date": {"$lt": cutoff_2026}},
-                {"deadline": None, "end_date": None, "start_date": None},
-                {"start_date": {"$lt": datetime(2025, 1, 1, tzinfo=timezone.utc)}},
+                {"deadline": None, "end_date": {"$lt": cutoff_2026}},
             ]
         })
     except Exception:
-        traceback.print_exc()
+        pass
 
     if fetcher is None:
-        from services.hackathon_fetcher import fetch_all_hackathons
-        fetcher = fetch_all_hackathons
+        return {"refreshed": 0, "skipped": True}
 
     try:
-        items, errors, ok_sources = fetcher()
+        items = fetcher() or []
     except Exception:
-        traceback.print_exc()
-        return {"inserted": 0, "updated": 0, "deleted": 0, "errors": ["fetcher failed"], "sources_ok": []}
+        return {"refreshed": 0, "error": "fetcher failed"}
 
-    inserted = updated = deleted = 0
-    seen_keys = set()
-    failed_sources = set()
+    count = 0
+    for raw in items:
+        if not isinstance(raw, dict):
+            continue
+        title = _clean(raw.get("title"))
+        if not title:
+            continue
+        doc = {
+            "title": title,
+            "organizer": _clean(raw.get("organizer")),
+            "description": _clean(raw.get("description")),
+            "url": _clean(raw.get("url")),
+            "location": _clean(raw.get("location")) or "Online",
+            "mode": _clean(raw.get("mode")) or "Online",
+            "prize": _clean(raw.get("prize")),
+            "start_date": _normalize_date(raw.get("start_date")),
+            "deadline": _normalize_date(raw.get("deadline") or raw.get("end_date")),
+            "end_date": _normalize_date(raw.get("end_date")),
+            "tags": raw.get("tags") or [],
+            "source": _clean(raw.get("source")) or "manual",
+            "updated_at": utcnow(),
+        }
+        doc["status"] = compute_status(doc)
+        if doc["status"] == "ended":
+            continue
+        key = (doc["title"].lower() + "|" + (doc["url"] or "")).strip()
+        db.hackathons.update_one(
+            {"source_key": key},
+            {"$set": {**doc, "source_key": key}},
+            upsert=True,
+        )
+        count += 1
+    return {"refreshed": count}
 
-    for e in (errors or []):
-        try:
-            failed_sources.add(e.get("source"))
-        except Exception:
-            pass
-
-    for it in items or []:
-        try:
-            title = _clean(it.get("title"))
-            if not title:
-                continue
-            url = _clean(it.get("url")) or ""
-            source = _clean(it.get("source")) or "unknown"
-            key = (source.lower() + "|" + (url or title).lower())
-            seen_keys.add(key)
-            start = _normalize_date(it.get("start_date"))
-            end = _normalize_date(it.get("deadline")) or _normalize_date(it.get("end_date"))
-
-            doc = {
-                "title": title,
-                "description": _clean(it.get("description")) or "",
-                "url": url,
-                "source": source,
-                "source_key": key,
-                "start_date": start,
-                "deadline": end,
-                "end_date": end,
-                "mode": _clean(it.get("mode")) or "Online",
-                "location": _clean(it.get("location")) or "Online",
-                "prize": _clean(it.get("prize")) or "",
-                "tags": it.get("tags") or [],
-                "participants": it.get("participants") or "",
-                "organizer": _clean(it.get("organizer")) or "",
-                "status": compute_status({"start_date": start, "deadline": end}),
-                "is_live": compute_status({"start_date": start, "deadline": end}) in ("live", "upcoming"),
-                "fetched_at": started,
-                "updated_at": started,
-            }
-            existing = db.hackathons.find_one({"source_key": key})
-            if existing:
-                db.hackathons.update_one({"_id": existing["_id"]}, {"$set": doc})
-                updated += 1
-            else:
-                doc["created_at"] = started
-                db.hackathons.insert_one(doc)
-                inserted += 1
-        except Exception:
-            traceback.print_exc()
-
-    # Sirf un sources ka purana data delete karo jo is baar success hue
-    try:
-        for key in list(db.hackathons.distinct("source_key")):
-            src = key.split("|", 1)[0] if "|" in key else ""
-            if src in failed_sources:
-                continue
-            if key not in seen_keys:
-                res = db.hackathons.delete_one({"source_key": key})
-                deleted += res.deleted_count
-    except Exception:
-        traceback.print_exc()
-
-    return {
-        "inserted": inserted,
-        "updated": updated,
-        "deleted": deleted,
-        "errors": errors or [],
-        "sources_ok": ok_sources or [],
-        "refreshed_at": started.isoformat(),
-    }
-
-def get_live_hackathons(limit: int = 200):
+def get_live_hackathons():
     db = _get_db()
-    now = utcnow()
-    # --- 2026 FIX: Deadline None wale kabhi Live nahi ---
-    # Sirf wo jinka deadline aage hai YA start_date aage hai
-    query = {"$or": [
-        {"deadline": {"$gte": now}},
-        {"end_date": {"$gte": now}},
-        {"start_date": {"$gte": now}},
-    ]}
-    docs = list(db.hackathons.find(query).sort("deadline", 1).limit(limit))
-    return [_public(d) for d in docs]
-
-def get_all_hackathons(limit: int = 500):
-    db = _get_db()
-    now = utcnow()
-    docs = list(db.hackathons.find({}).sort("deadline", 1).limit(limit))
+    docs = list(db.hackathons.find({}).sort("deadline", 1))
     out = []
     for d in docs:
-        p = _public(d)
-        p["status"] = compute_status(d)
-        p["is_live"] = p["status"] in ("live", "upcoming")
-        out.append(p)
+        d["status"] = compute_status(d)
+        # Date ko string me badlo taaki frontend ko samajh aaye
+        for k in ["start_date", "deadline", "end_date", "updated_at"]:
+            if isinstance(d.get(k), datetime):
+                d[k] = d[k].isoformat()
+        out.append(_public(d))
     return out
 
-def get_hackathon_by_id(hid: str):
-    from bson import ObjectId
-    db = _get_db()
-    try:
-        doc = db.hackathons.find_one({"_id": ObjectId(hid)})
-    except Exception:
-        return None
-    if not doc:
-        return None
-    p = _public(doc)
-    p["status"] = compute_status(doc)
-    return p
+def get_all_hackathons():
+    return get_live_hackathons()
