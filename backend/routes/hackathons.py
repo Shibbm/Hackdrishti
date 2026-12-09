@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from typing import Any
-from services.hackathon_service import get_cached_hackathons, refresh_hackathons, _set_cache, _cache
+from services.hackathon_service import get_cached_hackathons, refresh_hackathons
 import time
 
 router = APIRouter(prefix="/api/hackathons")
