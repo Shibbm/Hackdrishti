@@ -27,7 +27,7 @@ def live(
         "is_stale": is_stale(),
     }
 
-@router.get("")
+@router.get("/all")
 def list_all(search: str = Query(default=None), mode: str = Query(default=None)):
     items = get_live_hackathons(search=search, mode=mode)
     return {"data": items, "total": len(items)}
