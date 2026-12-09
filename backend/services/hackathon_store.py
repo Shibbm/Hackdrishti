@@ -29,11 +29,12 @@ def _load():
         if os.path.exists(CACHE_FILE):
             with open(CACHE_FILE, encoding="utf-8") as f:
                 data = json.load(f)
-                CACHE.update(data)
+                if isinstance(data, dict):
+                    CACHE.update(data)
+                elif isinstance(data, list):
+                    CACHE["items"] = data
     except Exception as e:
         print(f"[hackathon_store] load failed: {e}")
-
-_load()
 
 def is_stale():
     if not CACHE.get("updated_at"):
