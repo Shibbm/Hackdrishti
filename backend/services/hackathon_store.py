@@ -155,14 +155,44 @@ def refresh_in_background(fetcher=None):
     t.start()
     return {"started": True}
 
-def get_live_hackathons():
+# --- FINAL FIX: Ab ye 0 ho ya 4 ya 10 arguments, sab le lega ---
+def get_live_hackathons(*args, **kwargs):
     db = _get_db()
-    docs = list(db.hackathons.find({}).sort("deadline", 1))
+    # kwargs se filter nikaalo - chahe kuch bhi aaye, crash nahi hoga
+    search = kwargs.get("search") or kwargs.get("q") or kwargs.get("query")
+    mode = kwargs.get("mode")
+    status_filter = kwargs.get("status")
+    limit = kwargs.get("limit")
+
+    # agar args me bhi kuch aaya ho to usko bhi handle kar lo
+    if args and not search and isinstance(args[0], str):
+        search = args[0]
+
+    query = {}
+    if mode and mode != "all":
+        query["mode"] = {"$regex": str(mode), "$options": "i"}
+    if search:
+        query["$or"] = [
+            {"title": {"$regex": str(search), "$options": "i"}},
+            {"organizer": {"$regex": str(search), "$options": "i"}},
+            {"description": {"$regex": str(search), "$options": "i"}},
+        ]
+
+    docs = list(db.hackathons.find(query).sort("deadline", 1))
     out = []
     for d in docs:
         d = with_status(d)
+        if status_filter and status_filter != "all" and d.get("status") != status_filter:
+            continue
         out.append(_public(d))
+
+    if limit:
+        try:
+            out = out[:int(limit)]
+        except Exception:
+            pass
     return out
 
-def get_all_hackathons():
-    return get_live_hackathons()
+def get_all_hackathons(*args, **kwargs):
+    return get_live_hackathons(*args, **kwargs)
+        
