@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
  
 from database import get_db, oid, serialize
 from security import rate_limit
-from services.hackathon_store import (get_live_hackathons, is_stale, last_run, refresh_hackathons,
-                                      refresh_in_background, with_status)
+from services.hackathon_store import get_cached_hackathons,refresh_hackathons
+ 
  
 router = APIRouter(prefix="/api/hackathons", tags=["hackathons"])
  
