@@ -1,53 +1,37 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Query
+from services.hackathon_store import get_live_hackathons, is_stale, last_run, refresh_hackathons, refresh_in_background, with_status
 
-from database import get_db, oid, serialize
-from security import rate_limit
-from services.hackathon_store import (get_live_hackathons, is_stale, last_run, refresh_hackathons,
-                                      refresh_in_background, with_status)
-
-router = APIRouter(prefix="/api/hackathons", tags=["hackathons"])
-
+router = APIRouter()
 
 @router.get("/live")
-def live(status: str | None = None, source: str | None = None, mode: str | None = None, q: str | None = None):
-    """
-    Always real scraped data. ?status=ongoing|upcoming|endingSoon &source= &mode= &q=
-    If data is older than 6h it is refreshed (first run waits for real data).
-    """
-    if is_stale():
-        if get_db().hackathons.count_documents({}, limit=1) == 0:
-            refresh_hackathons("on-demand")
-        else:
-            refresh_in_background("on-demand")
-    data = get_live_hackathons(status, source, mode, q)
-    run = last_run() or {}
-    return serialize({
-        "fetchedAt": run.get("finishedAt"),
-        "sources": run.get("report", {}),
-        "counts": data["counts"],
-        "total": len(data["hackathons"]),
-        "message": None if data["hackathons"] else "No Live Hackathons Found",
-        "hackathons": data["hackathons"],
-    })
+def live(
+    search: str = Query(default=None),
+    mode: str = Query(default=None),
+    status: str = Query(default=None),
+    limit: int = Query(default=None),
+):
+    # store se list aati hai
+    items = get_live_hackathons(search=search, mode=mode, status=status, limit=limit)
 
+    # counts list se hi bana lo
+    counts = {"live": 0, "upcoming": 0, "ended": 0, "total": len(items)}
+    for it in items:
+        s = it.get("status", "live")
+        if s in counts:
+            counts[s] += 1
 
-@router.post("/refresh", dependencies=[Depends(rate_limit("refresh", 3, 300))])
+    return {
+        "data": items,
+        "counts": counts,
+        "last_run": last_run(),
+        "is_stale": is_stale(),
+    }
+
+@router.get("")
+def list_all(search: str = Query(default=None), mode: str = Query(default=None)):
+    items = get_live_hackathons(search=search, mode=mode)
+    return {"data": items, "total": len(items)}
+
+@router.post("/refresh")
 def refresh():
-    run = refresh_hackathons("manual")
-    return serialize({"fetchedAt": run["finishedAt"], "total": run["total"], "sources": run["report"]})
-
-
-@router.get("/status")
-def status():
-    return serialize(last_run())
-
-
-@router.get("/{hackathon_id}")
-def detail(hackathon_id: str):
-    _id = oid(hackathon_id)
-    doc = get_db().hackathons.find_one({"_id": _id}) if _id else None
-    if not doc:
-        raise HTTPException(404, "Hackathon not found or no longer live")
-    doc = with_status(doc)
-    doc.pop("_ended", None)
-    return serialize(doc)
+    return refresh_in_background()
