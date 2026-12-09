@@ -1,16 +1,12 @@
-"""HTML emails with Python smtplib + email.mime, plus the Top-5 digest logic."""
+"""HTML emails sent with the Resend API, plus the Top-5 digest logic."""
 import html
 import logging
-import smtplib
-import ssl
 from datetime import datetime, timezone
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-from email.utils import formataddr, make_msgid, parseaddr
 from zoneinfo import ZoneInfo
 
 from config import settings
 from database import get_db, utcnow
+from resend_mail import send_mail
 from services.hackathon_fetcher import to_date
 
 log = logging.getLogger("hackdrishti.email")
@@ -90,33 +86,12 @@ def build_top5_text(hackathons: list[dict]) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# smtplib sender
+# Sender (Resend API only, no SMTP)
 # --------------------------------------------------------------------------- #
 
 def send_email(to: list[str], subject: str, html_body: str, text_body: str) -> str:
-    if not (settings.smtp_host and settings.smtp_user and settings.smtp_pass):
-        raise RuntimeError("SMTP is not configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS in .env")
-    msg = MIMEMultipart("alternative")
-    name, addr = parseaddr(settings.mail_from or settings.smtp_user)
-    msg["From"] = formataddr((name or "HackDrishti", addr or settings.smtp_user))
-    msg["To"] = ", ".join(to)
-    msg["Subject"] = subject
-    msg_id = make_msgid(domain=(addr or settings.smtp_user).split("@")[-1])
-    msg["Message-ID"] = msg_id
-    msg.attach(MIMEText(text_body, "plain", "utf-8"))
-    msg.attach(MIMEText(html_body, "html", "utf-8"))
-
-    ctx = ssl.create_default_context()
-    if settings.smtp_use_ssl:
-        with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=ctx, timeout=30) as server:
-            server.login(settings.smtp_user, settings.smtp_pass)
-            server.sendmail(addr or settings.smtp_user, to, msg.as_string())
-    else:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as server:
-            server.starttls(context=ctx)
-            server.login(settings.smtp_user, settings.smtp_pass)
-            server.sendmail(addr or settings.smtp_user, to, msg.as_string())
-    return msg_id
+    """Sends through Resend (RESEND_API_KEY / RESEND_FROM). Returns the Resend email id."""
+    return send_mail(to, subject, html_body, text_body)["id"]
 
 
 def _log(selection_id, typ, to, subject, count, status, message_id=None, error=None):

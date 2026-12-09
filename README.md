@@ -11,7 +11,7 @@ Live hackathons from **Devpost, DoraHacks, Unstop, HackerEarth, MLH and Devfolio
 | Backend | Python + FastAPI (uvicorn) |
 | Database | MongoDB (pymongo) |
 | Scraper | requests + BeautifulSoup (lxml) |
-| Email | smtplib + email.mime |
+| Email | Resend API (`resend`) |
 | Scheduler | APScheduler |
 
 ## Folder structure
@@ -27,7 +27,7 @@ HackDrishti/
     services/
       hackathon_fetcher.py     live scraper for the 6 sources
       hackathon_store.py       syncs scraped data into MongoDB
-      email_service.py         smtplib HTML mail + Top 5 digest
+      email_service.py         Resend HTML mail + Top 5 digest
       scheduler.py             APScheduler jobs
     requirements.txt
     .env.example
@@ -55,9 +55,10 @@ npm install
 npm run dev                       # http://localhost:5173  (/api is proxied to :8000)
 ```
 
-### Gmail SMTP
-Turn on 2-Step Verification, create an **App Password** (Google Account → Security → App passwords), then set
-`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USE_SSL=true`, `SMTP_USER=<gmail>`, `SMTP_PASS=<app password>`.
+### Email (Resend)
+All mail goes through the Resend API; Gmail SMTP is not used. Set `RESEND_API_KEY` (Resend → API Keys).
+Until a domain is verified in Resend → Domains, leave `RESEND_FROM` empty and set `RESEND_OWNER_EMAIL` to your Resend account email:
+mail then goes from `onboarding@resend.dev` to that address only. After verifying a domain, set `RESEND_FROM=HackDrishti <mail@yourdomain>`.
 
 ## How live data works (`backend/services/hackathon_fetcher.py`)
 | Source | Primary method | Fallback |
@@ -93,7 +94,7 @@ Interactive docs: http://localhost:8000/docs
 1. **Student home** shows only live hackathons, with Ongoing / Upcoming / Ending Soon tabs. A card opens the detail page with the **official website link**.
 2. **Admin** (`/admin`) selects up to 5 and clicks **Send to HOD**. The HOD also gets a notification mail.
 3. **HOD** (`/hod`) sees full details, then **Approve & Schedule** (Monday & Thursday, 10:00 AM IST) or **Reject**.
-4. **Mail:** on schedule, an HTML mail with the Top 5 and their official links goes to `STUDENT_EMAILS` via smtplib. Hackathons that ended in the meantime are left out. **Send Test Mail Now** sends immediately.
+4. **Mail:** on schedule, an HTML mail with the Top 5 and their official links goes to `STUDENT_EMAILS` via Resend. Hackathons that ended in the meantime are left out. **Send Test Mail Now** sends immediately.
 5. **Registration:** Full Name, Roll No., Branch, Section, College Email (all required, `@abes.ac.in` enforced via `COLLEGE_EMAIL_DOMAIN`), saved in MongoDB.
 6. **HOD tracking** table: Name | Roll No. | Branch | Section | Hackathon | Date, with search and CSV export.
 

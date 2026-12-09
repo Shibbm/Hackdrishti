@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { CalendarClock, MapPin, Trophy, Check } from 'lucide-react'
+import { CalendarClock, MapPin, Trophy, Check, ExternalLink } from 'lucide-react'
 import type { Hackathon } from '../lib/types'
 import { fmtDate, timeLeft } from '../lib/format'
 import { SourceBadge, StatusBadge } from './Badges'
+import { GOOGLE_FORM_NOTE, GOOGLE_FORM_URL } from '../lib/googleForm'
 
 interface Props {
   h: Hackathon
@@ -50,6 +51,25 @@ export default function HackathonCard({ h, selectable, selected, onToggle, disab
           </div>
           <div className="flex items-center gap-2"><MapPin className="size-4 text-sky-400" /> <span className="truncate">{h.mode}{h.location && h.location !== 'Online' ? ` · ${h.location}` : ''}</span></div>
         </div>
+        {!selectable && (
+          <div className="space-y-2 border-t border-white/5 pt-3">
+            <div className="flex gap-2">
+              <span className="btn-primary flex-1 !py-2">Register</span>
+              {GOOGLE_FORM_URL && (
+                <span
+                  role="link"
+                  tabIndex={0}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.open(GOOGLE_FORM_URL, '_blank', 'noopener,noreferrer') }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); window.open(GOOGLE_FORM_URL, '_blank', 'noopener,noreferrer') } }}
+                  className="btn-success flex-1 !py-2"
+                >
+                  Google Form <ExternalLink className="size-3.5" />
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] font-medium leading-snug text-amber-300">{GOOGLE_FORM_NOTE}</p>
+          </div>
+        )}
       </div>
     </>
   )

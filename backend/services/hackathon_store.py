@@ -1,5 +1,4 @@
-"""Syncs live scraped hackathons into MongoDB and serves them with fresh status."""
-import logging
+import os
 import re
 import threading
 from datetime import timedelta

@@ -23,12 +23,7 @@ class Settings:
     student_emails = _list(os.getenv("STUDENT_EMAILS"))
     college_email_domain = os.getenv("COLLEGE_EMAIL_DOMAIN", "").lower().strip()
 
-    smtp_host = os.getenv("SMTP_HOST", "")
-    smtp_port = int(os.getenv("SMTP_PORT", "465"))
-    smtp_use_ssl = os.getenv("SMTP_USE_SSL", "true").lower() == "true"
-    smtp_user = os.getenv("SMTP_USER", "")
-    smtp_pass = os.getenv("SMTP_PASS", "")
-    mail_from = os.getenv("MAIL_FROM") or os.getenv("SMTP_USER", "")
+    resend_api_key = os.getenv("RESEND_API_KEY", "")
 
     timezone = os.getenv("TIMEZONE", "Asia/Kolkata")
     refresh_hours = int(os.getenv("REFRESH_HOURS", "6"))
@@ -47,5 +42,5 @@ def check_settings() -> None:
     }.items() if not v]
     if missing:
         raise SystemExit(f"Missing required env vars: {', '.join(missing)} (copy .env.example to .env)")
-    if not (settings.smtp_host and settings.smtp_user and settings.smtp_pass):
-        print("[config] SMTP_* not fully set: emails will fail until you configure SMTP.")
+    if not settings.resend_api_key:
+        print("[config] RESEND_API_KEY not set: emails will fail until you configure it.")
