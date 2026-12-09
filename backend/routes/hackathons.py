@@ -1,37 +1,40 @@
-from fastapi import APIRouter, Query
-from services.hackathon_store import get_live_hackathons, is_stale, last_run, refresh_hackathons, refresh_in_background, with_status
+from fastapi import APIRouter
+from typing import Any
+from services.hackathon_service import get_cached_hackathons, refresh_hackathons, _set_cache, _cache
+import time
 
-router = APIRouter()
+router = APIRouter(prefix="/api/hackathons")
 
 @router.get("/live")
-def live(
-    search: str = Query(default=None),
-    mode: str = Query(default=None),
-    status: str = Query(default=None),
-    limit: int = Query(default=None),
-):
-    # store se list aati hai
-    items = get_live_hackathons(search=search, mode=mode, status=status, limit=limit)
+def live():
+    data = get_cached_hackathons()
 
-    # counts list se hi bana lo
-    counts = {"live": 0, "upcoming": 0, "ended": 0, "total": len(items)}
-    for it in items:
-        s = it.get("status", "live")
-        if s in counts:
-            counts[s] += 1
+    # data kabhi list hota hai, kabhi dict - dono handle kar liya
+    if isinstance(data, dict):
+        items = data.get("items", []) or data.get("hackathons", []) or []
+        counts = data.get("counts", {})
+        last_refresh = data.get("last_refresh")
+    else:
+        items = data or []
+        counts = {"total": len(items)}
+        last_refresh = None
 
     return {
-        "data": items,
+        "items": items,
         "counts": counts,
-        "last_run": last_run(),
-        "is_stale": is_stale(),
+        "total": len(items),
+        "last_refresh": last_refresh,
+        "cached": True
     }
 
 @router.get("/all")
-def list_all(search: str = Query(default=None), mode: str = Query(default=None)):
-    items = get_live_hackathons(search=search, mode=mode)
-    return {"data": items, "total": len(items)}
+def list_all():
+    data = get_cached_hackathons()
+    if isinstance(data, dict):
+        return data.get("items", []) or data.get("hackathons", []) or []
+    return data or []
 
 @router.post("/refresh")
 def refresh():
-    return refresh_in_background()
+    refresh_hackathons(force=True)
+    return {"ok": True, "refreshed_at": time.time()}
