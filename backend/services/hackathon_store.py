@@ -1,9 +1,11 @@
 import os
 import re
+import threading
 from datetime import datetime, timezone, timedelta
 from pymongo import MongoClient
 
 _mongo = None
+_last_run = None
 
 def _get_db():
     global _mongo
@@ -62,23 +64,33 @@ def compute_status(h: dict) -> str:
         return "ended"
     return "live"
 
-# --- YE WALA FUNCTION MISSING THA, ISILIE CRASH HO RAHA THA ---
+def with_status(h: dict) -> dict:
+    h = dict(h)
+    h["status"] = compute_status(h)
+    for k in ["start_date", "deadline", "end_date", "updated_at"]:
+        if isinstance(h.get(k), datetime):
+            h[k] = h[k].isoformat()
+    return h
+
 def is_stale(max_age_minutes: int = 60) -> bool:
+    global _last_run
+    if _last_run is None:
+        return True
     try:
-        db = _get_db()
-        count = db.hackathons.count_documents({})
-        if count == 0:
-            return True
-        # Agar koi bhi live hackathon hai to fresh maano
-        # Nahi to stale maano taaki refresh ho jaye
-        return False
+        return (utcnow() - _last_run) > timedelta(minutes=max_age_minutes)
     except Exception:
         return True
 
+def last_run():
+    global _last_run
+    if _last_run is None:
+        return None
+    return _last_run.isoformat()
+
 def refresh_hackathons(fetcher=None):
+    global _last_run
     db = _get_db()
     started = utcnow()
-    # --- 2026 FIX: Purana kachra pehle saaf karo ---
     try:
         cutoff_2026 = datetime(2026, 1, 1, tzinfo=timezone.utc)
         db.hackathons.delete_many({
@@ -91,15 +103,13 @@ def refresh_hackathons(fetcher=None):
         })
     except Exception:
         pass
-
     if fetcher is None:
+        _last_run = utcnow()
         return {"refreshed": 0, "skipped": True}
-
     try:
         items = fetcher() or []
     except Exception:
         return {"refreshed": 0, "error": "fetcher failed"}
-
     count = 0
     for raw in items:
         if not isinstance(raw, dict):
@@ -132,18 +142,25 @@ def refresh_hackathons(fetcher=None):
             upsert=True,
         )
         count += 1
+    _last_run = utcnow()
     return {"refreshed": count}
+
+def refresh_in_background(fetcher=None):
+    def _run():
+        try:
+            refresh_hackathons(fetcher)
+        except Exception:
+            pass
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    return {"started": True}
 
 def get_live_hackathons():
     db = _get_db()
     docs = list(db.hackathons.find({}).sort("deadline", 1))
     out = []
     for d in docs:
-        d["status"] = compute_status(d)
-        # Date ko string me badlo taaki frontend ko samajh aaye
-        for k in ["start_date", "deadline", "end_date", "updated_at"]:
-            if isinstance(d.get(k), datetime):
-                d[k] = d[k].isoformat()
+        d = with_status(d)
         out.append(_public(d))
     return out
 
