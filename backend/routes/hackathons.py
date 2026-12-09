@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
  
 from database import get_db, oid, serialize
 from security import rate_limit
-from services.hackathon_store import get_cached_hackathons,refresh_hackathons
+from services.hackathon_store import get_live_hackathons,refresh_hackathons,is_stale,refresh_in_background,lat_run
  
  
 router = APIRouter(prefix="/api/hackathons", tags=["hackathons"])
