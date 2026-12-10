@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from database import get_db, serialize
 
-from services.hackathon_store import (
+from services.hackathons_store import (
     get_live_hackathons,
     refresh_hackathons,
     is_stale,
