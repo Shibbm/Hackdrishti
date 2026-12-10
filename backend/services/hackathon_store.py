@@ -101,3 +101,10 @@ def get_live_hackathons():
     }
 
 _load()
+def last_run():
+    return CACHE.get("last_run") or {}
+
+def refresh_in_background(reason=""):
+    t = threading.Thread(target=refresh_hackathons, daemon=True)
+    t.start()
+    return t
