@@ -108,3 +108,8 @@ def refresh_in_background(reason=""):
     t = threading.Thread(target=refresh_hackathons, daemon=True)
     t.start()
     return t
+def is_stale():
+    last = CACHE.get("last_run") or {}
+    if not last:
+        return True
+    return False
