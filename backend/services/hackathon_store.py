@@ -54,11 +54,14 @@ def last_run():
 def with_status(items):
     out = []
     for h in items or []:
+        if isinstance(h, str):
+            h = {"title": h}
+        elif not isinstance(h, dict):
+            continue
         h = dict(h)
         h["status"] = compute_status(h)
         out.append(h)
     return out
-
 def get_live_hackathons():
     return with_status(CACHE.get("items") or [])
 
