@@ -129,10 +129,17 @@ export const api = {
     // 2) Use the live list already loaded on the home page.
     const cached = findInLiveCache(id)
     if (cached) return cached
-    // 3) Load the live list and find the same id there.
-    await toLiveResponse(await req<unknown>('/live'), {})
-    const fresh = findInLiveCache(id)
-    if (fresh) return fresh
+    // 3) Load the live list (retry once, Render may be waking up) and find the same id there,
+    //    including items whose deadline just passed.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const body = await req<unknown>('/live')
+        toLiveResponse(body, {})
+        const raw = extractItems(body).find((r) => r && typeof r === 'object' && [r._id, r.externalId, r.id, r.slug].some((v) => v !== undefined && String(v) === id))
+        if (raw) return normalizeHackathon(raw)
+        break
+      } catch { await new Promise((r) => setTimeout(r, 3000)) }
+    }
     throw new Error('This hackathon is no longer in the live list')
   },
   refresh: async () => {
