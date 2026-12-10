@@ -22,7 +22,7 @@ export default function HackathonDetail() {
   const { id = '' } = useParams()
   const [h, setH] = useState<Hackathon | null>(null)
   const [err, setErr] = useState('')
-  useEffect(() => { api.hackathon(id).then(setH).catch((e) => setErr(e.message)) }, [id])
+  useEffect(() => { api.hackathon(id).then(setH).catch((e:any) => setErr(e.message)) }, [id])
 
   if (err) return <Empty title="Hackathon not available" text={`${err}. It may have ended or been removed from its source.`} />
   if (!h) return <Loader label="Loading hackathon…" />
