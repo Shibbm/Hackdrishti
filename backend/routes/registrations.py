@@ -8,6 +8,7 @@ from config import settings
 from database import get_db, oid, serialize, utcnow
 from security import rate_limit
 from services.hackathon_fetcher import to_date
+from services.hackathon_lookup import resolve_hackathon
 
 router = APIRouter(prefix="/api/registrations", tags=["registrations"])
 
@@ -39,6 +40,9 @@ def register(body: RegistrationIn):
     _id = oid(body.hackathonId)
     db = get_db()
     h = db.hackathons.find_one({"_id": _id}) if _id else None
+    if not h:
+        # Live list ids are externalIds (e.g. "unstop-1844747"); resolve those too.
+        h = resolve_hackathon(body.hackathonId)
     if not h:
         raise HTTPException(404, "Hackathon not found or no longer live")
     dl = to_date(h.get("deadline"))

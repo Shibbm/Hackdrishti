@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from database import get_db, oid, serialize, utcnow
 from security import require_admin
 from services.email_service import notify_hod
+from services.hackathon_lookup import resolve_hackathon
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
@@ -30,6 +31,10 @@ def send_to_hod(body: SelectionIn):
     if not 1 <= len(ids) <= 5:
         raise HTTPException(400, "Select between 1 and 5 hackathons")
     oids = [oid(i) for i in ids]
+    if not all(oids):
+        # Live list ids are externalIds (e.g. "unstop-1844747"); resolve them to Mongo docs.
+        resolved = [resolve_hackathon(i) for i in ids]
+        oids = [d["_id"] if d else None for d in resolved]
     if not all(oids):
         raise HTTPException(400, "Invalid hackathon id")
 
