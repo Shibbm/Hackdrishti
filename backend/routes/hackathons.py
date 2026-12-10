@@ -37,6 +37,16 @@ def all_hackathons():
 @router.get("/{hackathon_id}")
 def one_hackathon(hackathon_id: str):
     for h in get_live_hackathons():
-        if str(h.get("id")) == str(hackathon_id) or str(h.get("slug")) == str(hackathon_id):
+        if not isinstance(h, dict):
+            continue
+        # agar nested hai to andar wali list check karo
+        if "hackathons" in h and isinstance(h["hackathons"], list):
+            for inner in h["hackathons"]:
+                if not isinstance(inner, dict):
+                    continue
+                if str(inner.get("id")) == str(hackathon_id) or str(inner.get("slug")) == str(hackathon_id) or str(inner.get("externalId")) == str(hackathon_id):
+                    return inner
+            continue
+        if str(h.get("id")) == str(hackathon_id) or str(h.get("slug")) == str(hackathon_id) or str(h.get("externalId")) == str(hackathon_id):
             return h
     return {"error": "not found"}
