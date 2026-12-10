@@ -65,8 +65,26 @@ function isEnded(raw: RawHackathon) {
   return !Number.isNaN(t) && t < Date.now()
 }
 
+// Last live list seen, so the detail page can show a hackathon even when the
+// backend's /{id} lookup does not find it.
+let liveCache: Hackathon[] = []
+const LIVE_CACHE_KEY = 'hd_live_cache'
+
+function rememberLive(items: Hackathon[]) {
+  liveCache = items
+  try { sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(items)) } catch { /* storage full or blocked */ }
+}
+
+function findInLiveCache(id: string): Hackathon | null {
+  if (!liveCache.length) {
+    try { liveCache = JSON.parse(sessionStorage.getItem(LIVE_CACHE_KEY) || '[]') } catch { liveCache = [] }
+  }
+  return liveCache.find((h) => h._id === id || h.externalId === id) || null
+}
+
 function toLiveResponse(body: unknown, params: Record<string, string>): LiveResponse {
   const all = extractItems(body).filter((r) => r && typeof r === 'object' && !isEnded(r)).map(normalizeHackathon)
+  rememberLive(all)
   const sources: LiveResponse['sources'] = {}
   for (const h of all) {
     const s = (sources[h.source] ||= { ok: true, count: 0 })
@@ -103,9 +121,19 @@ const post = (body?: unknown) => ({ method: 'POST', body: body ? JSON.stringify(
 export const api = {
   live: async (params: Record<string, string> = {}): Promise<LiveResponse> => toLiveResponse(await req<unknown>('/live'), params),
   getHackathon: async (id: string): Promise<Hackathon> => {
-    const body = await req<RawHackathon & { error?: string }>(`/${encodeURIComponent(id)}`)
-    if (!body || body.error || !body.title) throw new Error(body?.error === 'not found' || !body?.error ? 'Hackathon not found' : String(body.error))
-    return normalizeHackathon(body)
+    // 1) Try the backend's /{id} route.
+    try {
+      const body = await req<RawHackathon & { error?: string }>(`/${encodeURIComponent(id)}`)
+      if (body && !body.error && body.title) return normalizeHackathon(body)
+    } catch { /* fall back to the live list below */ }
+    // 2) Use the live list already loaded on the home page.
+    const cached = findInLiveCache(id)
+    if (cached) return cached
+    // 3) Load the live list and find the same id there.
+    await toLiveResponse(await req<unknown>('/live'), {})
+    const fresh = findInLiveCache(id)
+    if (fresh) return fresh
+    throw new Error('This hackathon is no longer in the live list')
   },
   refresh: async () => {
     const r = await req<{ ok?: boolean; count?: number; total?: number }>('/refresh', post())

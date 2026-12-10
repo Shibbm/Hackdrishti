@@ -1,14 +1,24 @@
-export const fmtDate = (d?: string | null, withTime = false) =>
-  d
-    ? new Date(d).toLocaleString('en-IN', {
-        day: '2-digit', month: 'short', year: 'numeric',
+const validDate = (d?: string | null) => {
+  if (!d) return null
+  const t = new Date(d)
+  return Number.isNaN(t.getTime()) ? null : t
+}
+
+// Each hackathon's own deadline, shown in IST. Missing or bad date -> "Date TBA".
+export const fmtDate = (d?: string | null, withTime = false) => {
+  const t = validDate(d)
+  return t
+    ? t.toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
         ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
       })
-    : 'Not announced'
+    : 'Date TBA'
+}
 
 export function timeLeft(d?: string | null) {
-  if (!d) return null
-  const ms = new Date(d).getTime() - Date.now()
+  const t = validDate(d)
+  if (!t) return null
+  const ms = t.getTime() - Date.now()
   if (ms <= 0) return 'Ended'
   const days = Math.floor(ms / 86400000)
   const hrs = Math.floor((ms % 86400000) / 3600000)

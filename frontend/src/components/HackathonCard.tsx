@@ -46,7 +46,7 @@ export default function HackathonCard({ h, selectable, selected, onToggle, disab
         </div>
         <div className="mt-auto space-y-1.5 text-sm text-slate-300">
           <div className="flex items-center gap-2"><Trophy className="size-4 text-amber-400" /> <span className="truncate">{h.prize || 'See website'}</span></div>
-          <div className="flex items-center gap-2"><CalendarClock className="size-4 text-rose-400" /> {fmtDate(h.deadline)}
+          <div className="flex items-center gap-2"><CalendarClock className="size-4 text-rose-400" /> {fmtDate(h.deadline, true)}
             {h.deadline && <span className="ml-auto text-xs font-semibold text-rose-300">{timeLeft(h.deadline)}</span>}
           </div>
           <div className="flex items-center gap-2"><MapPin className="size-4 text-sky-400" /> <span className="truncate">{h.mode}{h.location && h.location !== 'Online' ? ` · ${h.location}` : ''}</span></div>
