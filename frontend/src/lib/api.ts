@@ -1,4 +1,4 @@
-import type { Hackathon, LiveResponse, MailLog, Registration, Role, Selection } from './types'
+import type { LiveResponse, MailLog, Registration, Role, Selection } from './types'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
