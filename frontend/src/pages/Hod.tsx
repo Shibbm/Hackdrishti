@@ -87,7 +87,7 @@ function Approvals() {
   const [list, setList] = useState<Selection[] | null>(null)
   const [students, setStudents] = useState<string[]>([])
   const [err, setErr] = useState('')
-  const load = useCallback(() => api.hod.selections().then(setList).catch((e) => setErr(e.message)), [])
+  const load = useCallback(() => api.hod.selections().then(setList).catch((e: any) => setErr(e.message)), [])
   useEffect(() => { load(); api.hod.config().then((c) => setStudents(c.studentEmails)).catch(() => {}) }, [load])
   if (err) return <ErrorBox error={err} />
   if (!list) return <Loader label="Loading…" />
@@ -113,7 +113,7 @@ function Tracking() {
   const [rows, setRows] = useState<Registration[] | null>(null)
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
-  const load = useCallback((query = '') => api.hod.registrations({ q: query }).then(setRows).catch((e) => setErr(e.message)), [])
+  const load = useCallback((query = '') => api.hod.registrations({ q: query }).then(setRows).catch((e: any) => setErr(e.message)), [])
   useEffect(() => { load() }, [load])
 
   const csv = () => {
