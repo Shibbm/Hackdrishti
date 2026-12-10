@@ -25,7 +25,7 @@ export const api = {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()
     return req<LiveResponse>(`/api/hackathons/live${q ? `?${q}` : ''}`)
   },
-  hackathon: (id: string) => req<Hackathon>(`/api/hackathons/${id}`),
+ getHackathon: (id: string) => req(`/${id}`),
   refresh: () => req<{ total: number }>('/api/hackathons/refresh', post()),
   login: (role: Role, key: string) => req<{ ok: boolean }>('/api/auth/login', post({ role, key })),
   register: (data: Record<string, string>) => req<Registration>('/api/registrations', post(data)),
