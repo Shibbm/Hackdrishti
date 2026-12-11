@@ -11,6 +11,8 @@ from services.hackathon_fetcher import to_date
 
 log = logging.getLogger("hackdrishti.email")
 IMG_TAG = "img"  # HTML image tag used in the email cards
+# Production frontend for the "Register your participation" link (old e38a8381 preview URL is deleted).
+PORTAL_URL = "https://frontend-vlrid-seven-97.vercel.app"
 
 
 def _esc(v) -> str:
@@ -69,7 +71,7 @@ def build_top5_html(hackathons: list[dict], is_test: bool = False) -> str:
       <tr><td style="height:18px;"></td></tr>
       {''.join(cards)}
       <tr><td align="center" style="padding:6px 0 4px;">
-        <a href="{_esc(settings.frontend_url)}" style="color:#4f46e5;font-weight:700;font-size:14px;">Register your participation on the HackDrishti portal</a>
+        <a href="{_esc(PORTAL_URL)}" style="color:#4f46e5;font-weight:700;font-size:14px;">Register your participation on the HackDrishti portal</a>
       </td></tr>
       <tr><td align="center" style="font-size:11px;color:#9ca3af;padding:10px 0;">Data fetched live from Devpost, DoraHacks, Unstop, HackerEarth, MLH and Devfolio. Always confirm details on the official website.</td></tr>
     </table>
