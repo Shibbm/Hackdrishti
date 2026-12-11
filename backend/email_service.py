@@ -21,7 +21,12 @@ from services.hackathon_fetcher import to_date
 load_dotenv()
 log = logging.getLogger("hackdrishti.approval_mail")
 
-FRONTEND_URL = (os.getenv("FRONTEND_URL") or "https://frontend-git-main-shivam-singh-chauhans-projects-e38a8381.vercel.app").rstrip("/")
+# Production Vercel domain. Old preview/branch URLs (e.g. "...-projects-e38a8381.vercel.app")
+# are deleted and give 404 DEPLOYMENT_NOT_FOUND, so they are replaced with this one.
+PRODUCTION_FRONTEND_URL = "https://frontend-vlrid-seven-97.vercel.app"
+_env_frontend = (os.getenv("FRONTEND_URL") or "").strip().rstrip("/")
+FRONTEND_URL = (PRODUCTION_FRONTEND_URL if not _env_frontend or "e38a8381.vercel.app" in _env_frontend
+                else _env_frontend).rstrip("/")
 BACKEND_URL = (os.getenv("BACKEND_URL") or "https://hackdrishti-backend.onrender.com").rstrip("/")
 TIMEZONE = os.getenv("TIMEZONE", "Asia/Kolkata")
 
@@ -43,7 +48,8 @@ def _date_text(h: dict) -> str:
 
 
 def _details_url(h: dict) -> str:
-    return f"{FRONTEND_URL}/hackathon/{h['_id']}" if h.get("_id") else FRONTEND_URL
+    hid = h.get("_id") or h.get("externalId")
+    return f"{FRONTEND_URL}/hackathon/{hid}" if hid else FRONTEND_URL
 
 
 def _button(url: str, label: str, color: str = "#4f46e5", big: bool = False) -> str:
