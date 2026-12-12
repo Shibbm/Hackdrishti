@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarClock, CalendarDays, ExternalLink, MapPin, Trophy, Users, Building2 } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CalendarDays, ExternalLink, Lock, MapPin, Trophy, Users, Building2 } from 'lucide-react'
 import { api } from '../lib/api'
 import type { Hackathon } from '../lib/types'
 import { fmtDate, timeLeft } from '../lib/format'
@@ -8,6 +8,7 @@ import { Cover } from '../components/HackathonCard'
 import { SourceBadge, StatusBadge } from '../components/Badges'
 import { Empty, Loader } from '../components/States'
 import RegisterForm from '../components/RegisterForm'
+import { getUnlockedOfficialUrl, OFFICIAL_LOCK_NOTE, saveUnlockedOfficialUrl } from '../lib/officialAccess'
 
 function Row({ icon: Icon, label, children }: { icon: typeof Trophy; label: string; children: React.ReactNode }) {
   return (
@@ -23,6 +24,9 @@ export default function HackathonDetail() {
   const [h, setH] = useState<Hackathon | null>(null)
   const [err, setErr] = useState('')
   useEffect(() => { api.getHackathon(id).then(setH).catch((e:any) => setErr(e.message)) }, [id])
+  // Official website stays locked until the tracking form is submitted for this hackathon.
+  const [officialUrl, setOfficialUrl] = useState('')
+  useEffect(() => { setOfficialUrl(h ? getUnlockedOfficialUrl(h._id) : '') }, [h])
 
   if (err) return <Empty title="Hackathon not available" text={`${err}. It may have ended or been removed from its source.`} />
   if (!h) return <Loader label="Loading hackathon…" />
@@ -55,12 +59,31 @@ export default function HackathonDetail() {
           {!!h.themes?.length && (
             <div className="flex flex-wrap gap-2">{h.themes.map((t) => <span key={t} className="rounded-full bg-white/5 px-3 py-1 text-xs text-slate-300 ring-1 ring-white/10">{t}</span>)}</div>
           )}
-          <a href={h.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn-primary w-full !py-3.5 text-base sm:w-auto">
-            Visit Official Website <ExternalLink className="size-4" />
-          </a>
-          <p className="break-all text-xs text-slate-500">Source: {h.sourceUrl}</p>
+          {officialUrl ? (
+            <>
+              <a href={officialUrl} target="_blank" rel="noopener noreferrer" className="btn-primary w-full !py-3.5 text-base sm:w-auto">
+                Visit Official Website <ExternalLink className="size-4" />
+              </a>
+              <p className="break-all text-xs text-slate-500">Source: {officialUrl}</p>
+            </>
+          ) : (
+            <div className="space-y-2">
+              <button type="button" disabled aria-disabled="true" title="Fill the form to unlock" className="btn-primary w-full cursor-not-allowed !py-3.5 text-base opacity-50 sm:w-auto">
+                <Lock className="size-4" /> Visit Official Website
+              </button>
+              <p className="text-sm font-medium text-amber-300">{OFFICIAL_LOCK_NOTE}</p>
+            </div>
+          )}
         </div>
-        <RegisterForm hackathonId={h._id} title={h.title} />
+        <RegisterForm
+          hackathonId={h._id}
+          title={h.title}
+          onRegistered={(reg) => {
+            const url = reg?.hackathon?.sourceUrl || h.sourceUrl
+            saveUnlockedOfficialUrl(h._id, url)
+            setOfficialUrl(url)
+          }}
+        />
       </div>
     </div>
   )

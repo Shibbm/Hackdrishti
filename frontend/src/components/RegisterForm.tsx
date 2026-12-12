@@ -3,11 +3,12 @@ import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { api } from '../lib/api'
 import { ErrorBox } from './States'
 import { GOOGLE_FORM_NOTE, GOOGLE_FORM_URL } from '../lib/googleForm'
+import type { Registration } from '../lib/types'
 
 const EMPTY = { fullName: '', rollNo: '', branch: '', section: '', collegeEmail: '' }
 const BRANCHES = ['CSE', 'CSE (AI&ML)', 'CSE (DS)', 'CS', 'IT', 'CSIT', 'ECE', 'EN', 'ME', 'CE', 'MCA']
 
-export default function RegisterForm({ hackathonId, title }: { hackathonId: string; title: string }) {
+export default function RegisterForm({ hackathonId, title, onRegistered }: { hackathonId: string; title: string; onRegistered?: (reg: Registration) => void }) {
   const [f, setF] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -18,7 +19,8 @@ export default function RegisterForm({ hackathonId, title }: { hackathonId: stri
     e.preventDefault()
     setBusy(true); setErr('')
     try {
-      await api.register({ ...f, hackathonId })
+      const reg = await api.register({ ...f, hackathonId })
+      onRegistered?.(reg)
       setDone(true); setF(EMPTY)
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
