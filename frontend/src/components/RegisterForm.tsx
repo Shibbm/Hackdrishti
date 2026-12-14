@@ -27,8 +27,9 @@ export default function RegisterForm({ hackathonId, title, onRegistered }: { hac
 
   if (done)
     return (
-      <div className="glass flex flex-col items-center gap-3 p-8 text-center">
-        <CheckCircle2 className="size-12 text-emerald-400" />
+      <div className="glass fade-up relative flex flex-col items-center gap-3 overflow-hidden p-8 text-center lg:sticky lg:top-24">
+        <div className="pointer-events-none absolute -top-20 left-1/2 size-48 -translate-x-1/2 rounded-full bg-emerald-500/25 blur-3xl" />
+        <span className="grid size-16 place-items-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40"><CheckCircle2 className="size-9 text-emerald-400" /></span>
         <h3 className="text-lg font-bold">You're registered for tracking!</h3>
         <p className="text-sm text-slate-400">Your HOD can now see that you took <b className="text-slate-200">{title}</b>. Don't forget to also register on the official website.</p>
         {GOOGLE_FORM_URL && (
@@ -42,9 +43,12 @@ export default function RegisterForm({ hackathonId, title, onRegistered }: { hac
     )
 
   return (
-    <form onSubmit={submit} className="glass space-y-4 p-6">
-      <div>
-        <h3 className="text-lg font-bold">I'm taking this hackathon</h3>
+    <form onSubmit={submit} className="glass relative space-y-4 overflow-hidden p-6 sm:p-7 lg:sticky lg:top-24">
+      <div className="pointer-events-none absolute -right-16 -top-16 size-44 rounded-full bg-fuchsia-600/25 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-20 -left-16 size-44 rounded-full bg-blue-600/20 blur-3xl" />
+      <div className="relative">
+        <span className="mb-3 inline-flex items-center rounded-full bg-violet-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-violet-200 ring-1 ring-violet-400/30">Tracking form</span>
+        <h3 className="text-xl font-bold">I'm taking this <span className="text-gradient">hackathon</span></h3>
         <p className="text-sm text-slate-400">All fields are compulsory. Saved for your HOD's tracking.</p>
       </div>
       <div><label className="label">Full Name</label><input className="input" required value={f.fullName} onChange={set('fullName')} placeholder="e.g. Sakshi Sharma" /></div>
@@ -61,7 +65,7 @@ export default function RegisterForm({ hackathonId, title, onRegistered }: { hac
       </div>
       <div><label className="label">College Email</label><input className="input" type="email" required value={f.collegeEmail} onChange={set('collegeEmail')} placeholder="name.rollno@abes.ac.in" /></div>
       {err && <ErrorBox error={err} />}
-      <button className="btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : 'Register'}</button>
+      <button className="btn-track w-full !py-3 text-base" disabled={busy}>{busy ? 'Saving…' : 'Register for Tracking'}</button>
       <p className="text-center text-xs font-medium text-amber-300">{GOOGLE_FORM_NOTE}</p>
       {GOOGLE_FORM_URL && (
         <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success w-full">

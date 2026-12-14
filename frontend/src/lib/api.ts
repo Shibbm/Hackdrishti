@@ -75,6 +75,11 @@ function rememberLive(items: Hackathon[]) {
   try { sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(items)) } catch { /* storage full or blocked */ }
 }
 
+// All live hackathons from the last /live load (unfiltered). Used for the home page stats.
+export function getLiveSnapshot(): Hackathon[] {
+  return liveCache
+}
+
 function findInLiveCache(id: string): Hackathon | null {
   if (!liveCache.length) {
     try { liveCache = JSON.parse(sessionStorage.getItem(LIVE_CACHE_KEY) || '[]') } catch { liveCache = [] }
