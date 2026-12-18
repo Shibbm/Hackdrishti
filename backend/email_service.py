@@ -23,7 +23,7 @@ log = logging.getLogger("hackdrishti.approval_mail")
 
 # Production Vercel domain. Old preview/branch URLs (e.g. "...-projects-e38a8381.vercel.app")
 # are deleted and give 404 DEPLOYMENT_NOT_FOUND, so they are replaced with this one.
-PRODUCTION_FRONTEND_URL = "https://frontend-vlrid-seven-97.vercel.app"
+PRODUCTION_FRONTEND_URL = "https://hackdrishti-shivam-singh-chauhans-projects-e38a8381.vercel.app"
 _env_frontend = (os.getenv("FRONTEND_URL") or "").strip().rstrip("/")
 FRONTEND_URL = (PRODUCTION_FRONTEND_URL if not _env_frontend or "e38a8381.vercel.app" in _env_frontend
                 else _env_frontend).rstrip("/")
