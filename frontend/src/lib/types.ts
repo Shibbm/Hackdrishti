@@ -1,4 +1,4 @@
-export type Source = 'Devpost' | 'DoraHacks' | 'Unstop' | 'HackerEarth' | 'MLH' | 'Devfolio'
+export type Source = 'Devpost' | 'DoraHacks' | 'Unstop' | 'HackerEarth' | 'MLH' | 'Devfolio' | 'Meetup' | 'Official Site'
 
 export interface Hackathon {
   _id: string

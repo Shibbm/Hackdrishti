@@ -12,7 +12,7 @@ const TABS = [
   { id: 'upcoming', label: 'Upcoming', count: 'upcoming' },
   { id: 'endingSoon', label: 'Ending Soon', count: 'endingSoon' },
 ] as const
-const SOURCES = ['Devpost', 'DoraHacks', 'Unstop', 'HackerEarth', 'MLH', 'Devfolio']
+const SOURCES = ['Devpost', 'DoraHacks', 'Unstop', 'HackerEarth', 'MLH', 'Devfolio', 'Meetup', 'Official Site']
 
 export default function Home() {
   const [status, setStatus] = useState('')
@@ -41,7 +41,7 @@ export default function Home() {
       <section className="relative pt-8 text-center sm:pt-14">
         <p className="fade-up mx-auto mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-1.5 text-[11px] font-semibold text-violet-200 backdrop-blur sm:text-xs">
           <Sparkles className="size-3.5 shrink-0 text-fuchsia-300" />
-          <span className="truncate">Devpost · DoraHacks · Unstop · HackerEarth · MLH · Devfolio</span>
+          <span className="truncate">Devpost · DoraHacks · Unstop · HackerEarth · MLH · Devfolio · Meetup</span>
         </p>
         <h1 className="fade-up delay-1 font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
           <span className="text-gradient-animated">HackDrishti</span>

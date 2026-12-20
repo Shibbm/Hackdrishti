@@ -43,4 +43,6 @@ export const SOURCE_COLORS: Record<string, string> = {
   HackerEarth: 'bg-indigo-500/15 text-indigo-300 ring-indigo-400/30',
   MLH: 'bg-rose-500/15 text-rose-300 ring-rose-400/30',
   Devfolio: 'bg-teal-500/15 text-teal-300 ring-teal-400/30',
+  Meetup: 'bg-red-500/15 text-red-300 ring-red-400/30',
+  'Official Site': 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/30',
 }

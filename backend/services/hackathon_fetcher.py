@@ -44,6 +44,7 @@ UA = (
 TIMEOUT = 20
 ENDING_SOON_DAYS = int(os.getenv("ENDING_SOON_DAYS", "3"))
 SOURCE_NAMES = ["Devpost", "DoraHacks", "Unstop", "HackerEarth", "MLH", "Devfolio"]
+SOURCE_NAMES += ["Meetup", "Official Site"]  # added: hackathons listed only on Meetup / own website
 
 
 def _session() -> requests.Session:
@@ -651,6 +652,172 @@ def fetch_devfolio(s: requests.Session) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- #
+# 7. MEETUP + 8. OFFICIAL SITES (added: hackathons that are NOT on Unstop /
+#    Devpost / Devfolio etc., e.g. ones listed only on Meetup or on the
+#    organiser's own website). Both read real schema.org Event data that these
+#    pages publish (JSON-LD / Next.js page JSON). Nothing is hardcoded.
+#
+#    .env (all optional):
+#      MEETUP_KEYWORDS=hackathon,hack            words searched on meetup.com
+#      EXTRA_HACKATHON_URLS=https://www.meetup.com/<group>/events/<id>/,https://site/event
+#          exact event pages to always track (Meetup event pages or official
+#          sites that publish schema.org Event data)
+# --------------------------------------------------------------------------- #
+
+HACK_WORDS = re.compile(r"hack|buildathon|codeathon|vibe\s*code|ideathon", re.I)
+
+
+def _env_list(name: str, default: str = "") -> list[str]:
+    return [x.strip() for x in os.getenv(name, default).split(",") if x.strip()]
+
+
+def _is_ld_event(o: dict) -> bool:
+    t = o.get("@type")
+    types = t if isinstance(t, list) else [t]
+    return any(isinstance(x, str) and x.lower().endswith("event") for x in types) and bool(o.get("name"))
+
+
+def _is_meetup_event(o: dict) -> bool:
+    return o.get("__typename") == "Event" and bool(o.get("title")) and bool(o.get("eventUrl") or o.get("id"))
+
+
+def _ld_mode(o: dict) -> str | None:
+    m = str(o.get("eventAttendanceMode") or "").lower()
+    if "mixed" in m:
+        return "Hybrid"
+    if "online" in m:
+        return "Online"
+    if "offline" in m:
+        return "Offline"
+    loc = o.get("location")
+    locs = loc if isinstance(loc, list) else [loc]
+    if any(isinstance(x, dict) and x.get("@type") == "VirtualLocation" for x in locs):
+        return "Online"
+    return None
+
+
+def _ld_location(o: dict) -> str | None:
+    loc = o.get("location")
+    for x in (loc if isinstance(loc, list) else [loc]):
+        if isinstance(x, str):
+            return x
+        if isinstance(x, dict):
+            if x.get("@type") == "VirtualLocation":
+                return "Online"
+            addr = x.get("address")
+            if isinstance(addr, dict):
+                parts = [addr.get("addressLocality"), addr.get("addressRegion"), addr.get("addressCountry")]
+                parts = [p if isinstance(p, str) else (p or {}).get("name") for p in parts]
+                txt = ", ".join(p for p in parts if p)
+                if txt:
+                    return txt
+            if x.get("name"):
+                return x.get("name")
+    return None
+
+
+def _ld_prize(o: dict) -> str | None:
+    # schema.org has no prize field; some organisers put it in "award"
+    award = o.get("award")
+    return clean_text(award) if isinstance(award, str) else None
+
+
+def map_ld_event(o: dict, page_url: str, prefix: str) -> dict:
+    url = abs_url(o.get("url"), page_url) or page_url
+    org = o.get("organizer")
+    if isinstance(org, list):
+        org = org[0] if org else None
+    image = o.get("image")
+    if isinstance(image, list):
+        image = image[0] if image else None
+    if isinstance(image, dict):
+        image = image.get("url")
+    mode = _ld_mode(o)
+    return {
+        "externalId": f"{prefix}-{_strip_utm(url) or url}",
+        "title": o.get("name"),
+        "organizer": org.get("name") if isinstance(org, dict) else org,
+        "prize": _ld_prize(o),
+        "startDate": to_date(o.get("startDate")),
+        "deadline": to_date(o.get("endDate")) or to_date(o.get("startDate")),
+        "mode": mode,
+        "location": "Online" if mode == "Online" else _ld_location(o),
+        "sourceUrl": _strip_utm(url) or url,
+        "image": image if isinstance(image, str) else None,
+        "themes": [],
+        "description": o.get("description"),
+    }
+
+
+def map_meetup_event(o: dict) -> dict:
+    url = o.get("eventUrl") or f"https://www.meetup.com/events/{o.get('id')}/"
+    group = o.get("group") if isinstance(o.get("group"), dict) else {}
+    venue = o.get("venue") if isinstance(o.get("venue"), dict) else {}
+    online = bool(o.get("isOnline")) or str(o.get("eventType") or "").upper() == "ONLINE"
+    photo = o.get("featuredEventPhoto") or o.get("displayPhoto") or {}
+    return {
+        "externalId": f"meetup-{o.get('id') or url}",
+        "title": o.get("title"),
+        "organizer": group.get("name"),
+        "prize": None,
+        "startDate": to_date(o.get("dateTime")),
+        "deadline": to_date(o.get("endTime")) or to_date(o.get("dateTime")),
+        "mode": "Online" if online else "Offline",
+        "location": "Online" if online else (", ".join(x for x in (venue.get("city"), venue.get("country")) if x) or None),
+        "sourceUrl": _strip_utm(url) or url,
+        "image": photo.get("highResUrl") or photo.get("baseUrl") if isinstance(photo, dict) else None,
+        "themes": [],
+        "participants": (o.get("going") or {}).get("totalCount") if isinstance(o.get("going"), dict) else o.get("going"),
+        "description": o.get("description"),
+    }
+
+
+def _events_from_page(s: requests.Session, url: str, prefix: str) -> list[dict]:
+    soup = get_soup(s, url)
+    ld: list[dict] = []
+    mu: list[dict] = []
+    for blob in embedded_json(soup):
+        deep_collect(blob, _is_ld_event, ld)
+        deep_collect(blob, _is_meetup_event, mu)
+    out = [map_ld_event(o, url, prefix) for o in ld]
+    out += [map_meetup_event(o) for o in mu]
+    return out
+
+
+def fetch_meetup(s: requests.Session) -> list[dict]:
+    found: list[dict] = []
+    for kw in _env_list("MEETUP_KEYWORDS", "hackathon,hack"):
+        for extra in ("", "&eventType=online"):
+            url = f"https://www.meetup.com/find/?keywords={requests.utils.quote(kw)}&source=EVENTS{extra}"
+            try:
+                found += _events_from_page(s, url, "meetup")
+            except Exception as e:  # noqa: BLE001
+                log.warning("[meetup] %s -> %s", url, e)
+    # Exact Meetup event pages from EXTRA_HACKATHON_URLS (search may skip already-started events)
+    for url in _env_list("EXTRA_HACKATHON_URLS"):
+        if "meetup.com" in url:
+            try:
+                found += _events_from_page(s, url, "meetup")
+            except Exception as e:  # noqa: BLE001
+                log.warning("[meetup] %s -> %s", url, e)
+    # keep only hackathon-like events
+    return [h for h in found if HACK_WORDS.search(str(h.get("title") or ""))]
+
+
+def fetch_official_sites(s: requests.Session) -> list[dict]:
+    """Organiser websites listed in EXTRA_HACKATHON_URLS (non-Meetup) that publish schema.org Event data."""
+    found: list[dict] = []
+    for url in _env_list("EXTRA_HACKATHON_URLS"):
+        if "meetup.com" in url:
+            continue
+        try:
+            found += _events_from_page(s, url, "official")
+        except Exception as e:  # noqa: BLE001
+            log.warning("[official] %s -> %s", url, e)
+    return [h for h in found if HACK_WORDS.search(str(h.get("title") or ""))]
+
+
+# --------------------------------------------------------------------------- #
 # Orchestrator
 # --------------------------------------------------------------------------- #
 
@@ -661,6 +828,8 @@ SOURCES: dict[str, Callable[[requests.Session], list[dict]]] = {
     "HackerEarth": fetch_hackerearth,
     "MLH": fetch_mlh,
     "Devfolio": fetch_devfolio,
+    "Meetup": fetch_meetup,
+    "Official Site": fetch_official_sites,
 }
 
 
