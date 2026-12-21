@@ -47,8 +47,8 @@ function AdminPanel() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black">Admin · Pick Top {MAX}</h1>
-            <p className="text-sm text-slate-400">Select up to {MAX} live hackathons and send them to the HOD.</p>
+            <h1 className="text-4xl font-semibold tracking-tight">Admin · Pick Top {MAX}</h1>
+            <p className="text-sm text-ink-2">Select up to {MAX} live hackathons and send them to the HOD.</p>
           </div>
           <div className="flex gap-2">
             <select className="input !w-auto" value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -70,36 +70,36 @@ function AdminPanel() {
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
-        <div className="glass space-y-4 p-5">
+        <div className="glass space-y-4 !border-ink p-5 shadow-[5px_5px_0_0_var(--color-ink)]">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold">Your Top {MAX}</h2>
-            <span className="text-sm text-slate-400">{picked.length}/{MAX}</span>
+            <h2 className="text-xl font-semibold">Your Top {MAX}</h2>
+            <span className="text-sm text-ink-2">{picked.length}/{MAX}</span>
           </div>
-          {picked.length === 0 ? <p className="text-sm text-slate-500">Click cards to select.</p> : (
+          {picked.length === 0 ? <p className="text-sm text-ink-3">Click cards to select.</p> : (
             <ol className="space-y-2">
               {picked.map((h, i) => (
-                <li key={h._id} className="flex items-start gap-2 rounded-xl bg-white/[0.04] p-2.5 text-sm">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-indigo-500/30 text-xs font-bold">{i + 1}</span>
-                  <div className="min-w-0 flex-1"><div className="truncate font-semibold">{h.title}</div><div className="text-xs text-slate-500">{h.source} · {fmtDate(h.deadline)}</div></div>
-                  <button onClick={() => toggle(h)} className="text-slate-500 hover:text-white"><X className="size-4" /></button>
+                <li key={h._id} className="flex items-start gap-2 rounded-md bg-paper border border-line p-2.5 text-sm">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-[4px] bg-ink font-mono text-[11px] font-semibold text-paper">{i + 1}</span>
+                  <div className="min-w-0 flex-1"><div className="truncate font-semibold">{h.title}</div><div className="text-xs text-ink-3">{h.source} · {fmtDate(h.deadline)}</div></div>
+                  <button onClick={() => toggle(h)} className="text-ink-3 hover:text-ink"><X className="size-4" /></button>
                 </li>
               ))}
             </ol>
           )}
           <textarea className="input min-h-20" placeholder="Note for HOD (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-          {msg && (msg.ok ? <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-300">{msg.text}</p> : <ErrorBox error={msg.text} />)}
+          {msg && (msg.ok ? <p className="rounded-md bg-leaf-soft p-3 text-sm text-leaf">{msg.text}</p> : <ErrorBox error={msg.text} />)}
           <button className="btn-primary w-full" disabled={busy || picked.length === 0} onClick={send}><Send className="size-4" /> Send to HOD</button>
         </div>
 
         <div className="glass p-5">
-          <h2 className="mb-3 font-bold">Sent lists</h2>
-          {history.length === 0 ? <p className="text-sm text-slate-500">Nothing sent yet.</p> : (
+          <h2 className="mb-3 text-xl font-semibold">Sent lists</h2>
+          {history.length === 0 ? <p className="text-sm text-ink-3">Nothing sent yet.</p> : (
             <ul className="space-y-3">
               {history.slice(0, 8).map((s) => (
                 <li key={s._id} className="text-sm">
-                  <div className="flex items-center justify-between gap-2"><span className="text-slate-400">{fmtDate(s.createdAt, true)}</span><SelectionStatus s={s.status} /></div>
-                  <div className="mt-1 truncate text-xs text-slate-500">{s.hackathons.map((h) => h.title).join(' · ')}</div>
-                  {s.hodNote && <div className="mt-1 text-xs text-slate-400">HOD: {s.hodNote}</div>}
+                  <div className="flex items-center justify-between gap-2"><span className="text-ink-2">{fmtDate(s.createdAt, true)}</span><SelectionStatus s={s.status} /></div>
+                  <div className="mt-1 truncate text-xs text-ink-3">{s.hackathons.map((h) => h.title).join(' · ')}</div>
+                  {s.hodNote && <div className="mt-1 text-xs text-ink-2">HOD: {s.hodNote}</div>}
                 </li>
               ))}
             </ul>

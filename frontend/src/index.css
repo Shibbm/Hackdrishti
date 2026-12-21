@@ -1,130 +1,145 @@
 @import "tailwindcss";
 
-/* HackDrishti premium dark theme (by Shivam Singh Chauhan) */
+/*
+  HackDrishti "notice board" theme (by Shivam Singh Chauhan)
+  Warm paper, black ink, one red-pen accent. Flat colours, real borders,
+  no glow, no glass, no gradients.
+*/
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-paper: #f4efe4;
+  --color-paper-2: #ebe4d4;
+  --color-card: #fffcf5;
+  --color-ink: #1d1b17;
+  --color-ink-2: #48443c;
+  --color-ink-3: #7b7468;
+  --color-line: #d8cfbd;
+  --color-accent: #cf4520;
+  --color-accent-dark: #a63617;
+  --color-accent-soft: #f7dfd3;
+  --color-leaf: #2d6a45;
+  --color-leaf-soft: #dcebdf;
+  --color-mustard: #a87a06;
+  --color-mustard-soft: #f5e8c4;
 }
 
-html { color-scheme: dark; scroll-behavior: smooth; }
+html { color-scheme: light; scroll-behavior: smooth; }
 body {
-  @apply min-h-screen text-slate-100 antialiased;
-  background-color: #0b0716;
+  @apply min-h-screen bg-paper font-sans text-ink antialiased;
+  /* very faint paper grain, drawn with two offset dot grids */
   background-image:
-    radial-gradient(60rem 32rem at 5% -10%, rgb(124 58 237 / 0.28), transparent 60%),
-    radial-gradient(50rem 30rem at 105% 5%, rgb(236 72 153 / 0.16), transparent 60%),
-    radial-gradient(60rem 40rem at 50% 120%, rgb(37 99 235 / 0.18), transparent 60%);
-  background-attachment: fixed;
+    radial-gradient(rgb(29 27 23 / 0.035) 1px, transparent 1px),
+    radial-gradient(rgb(29 27 23 / 0.025) 1px, transparent 1px);
+  background-size: 22px 22px, 31px 31px;
+  background-position: 0 0, 11px 7px;
 }
-h1, h2, h3, .font-display { font-family: var(--font-display); }
-
-/* ---------- Animated background blobs + subtle grid ---------- */
-.bg-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.bg-blobs::after {
-  content: ""; position: absolute; inset: 0;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 75%);
-}
-.blob {
-  position: absolute; border-radius: 9999px; filter: blur(80px); opacity: 0.35;
-  will-change: transform; animation: blob-float 22s ease-in-out infinite alternate;
-}
-.blob-1 { width: 32rem; height: 32rem; left: -8rem; top: -6rem; background: #7c3aed; }
-.blob-2 { width: 26rem; height: 26rem; right: -6rem; top: 18%; background: #db2777; animation-delay: -7s; opacity: 0.25; }
-.blob-3 { width: 30rem; height: 30rem; left: 30%; bottom: -12rem; background: #2563eb; animation-delay: -14s; opacity: 0.25; }
-@keyframes blob-float {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(4rem, 3rem, 0) scale(1.08); }
-  100% { transform: translate3d(-3rem, 2rem, 0) scale(0.95); }
-}
-@media (max-width: 640px) {
-  .blob { filter: blur(60px); }
-  .blob-1 { width: 20rem; height: 20rem; }
-  .blob-2 { width: 16rem; height: 16rem; }
-  .blob-3 { width: 18rem; height: 18rem; }
+h1, h2, h3, h4, .font-display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.01em; }
+::selection { background: var(--color-accent); color: #fff; }
+a:focus-visible, button:focus-visible, [role="link"]:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-accent); outline-offset: 2px;
 }
 
-/* ---------- Micro animations ---------- */
-@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes gradient-pan { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-@keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0.7); }
-  50% { box-shadow: 0 0 0 5px rgb(52 211 153 / 0); }
-}
-.fade-up { animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.delay-1 { animation-delay: 0.08s; }
-.delay-2 { animation-delay: 0.16s; }
-.delay-3 { animation-delay: 0.24s; }
-.live-dot { animation: glow-pulse 1.8s ease-out infinite; }
+/* The old floating blobs are switched off for this theme. */
+.bg-blobs, .blob { display: none; }
+
+/* ---------- Small motion, kept quiet ---------- */
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.fade-up { animation: fade-up 0.45s ease-out both; }
+.delay-1 { animation-delay: 0.05s; }
+.delay-2 { animation-delay: 0.1s; }
+.delay-3 { animation-delay: 0.15s; }
+.live-dot { animation: blink 1.6s steps(2, jump-none) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blob, .fade-up, .live-dot, .text-gradient-animated { animation: none !important; }
+  .fade-up, .live-dot { animation: none !important; }
 }
 
-/* ---------- Gradient text ---------- */
-@utility text-gradient {
-  @apply bg-gradient-to-r from-violet-400 via-fuchsia-400 to-sky-400 bg-clip-text text-transparent;
+/* ---------- Brand text (kept names, now plain ink + red pen) ---------- */
+@utility text-gradient { color: var(--color-accent); }
+.text-gradient-animated { color: var(--color-ink); }
+
+/* Hand-drawn underline under a word */
+.scribble { position: relative; white-space: nowrap; }
+.scribble svg {
+  position: absolute; left: -2%; bottom: -0.18em; width: 104%; height: 0.38em;
+  color: var(--color-accent); pointer-events: none;
 }
-.text-gradient-animated {
-  background-image: linear-gradient(90deg, #a78bfa, #f472b6, #60a5fa, #a78bfa);
-  background-size: 200% auto;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: gradient-pan 8s linear infinite;
+
+/* Rubber-stamp label */
+.stamp {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  border: 1.5px solid var(--color-accent); color: var(--color-accent);
+  border-radius: 4px; padding: 0.2rem 0.55rem;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  transform: rotate(-2.5deg);
+}
+
+/* Diagonal hatch, used when a hackathon has no cover image */
+.hatch {
+  background-color: var(--color-paper-2);
+  background-image: repeating-linear-gradient(-45deg, rgb(29 27 23 / 0.07) 0 1px, transparent 1px 9px);
 }
 
 /* ---------- Surfaces ---------- */
 @utility glass {
-  @apply rounded-[20px] border border-white/10 bg-white/[0.045] shadow-xl shadow-black/30 backdrop-blur-xl;
+  @apply rounded-[10px] border border-line bg-card;
 }
 @utility glass-card {
-  @apply glass transition duration-300 ease-out hover:-translate-y-1.5 hover:border-fuchsia-400/40 hover:shadow-[0_20px_50px_-12px_rgb(168_85_247_/_0.45)];
+  @apply glass transition duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-ink hover:shadow-[4px_4px_0_0_var(--color-ink)];
 }
 
 /* ---------- Buttons ---------- */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition duration-200 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition duration-150 ease-out select-none disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-500 text-white shadow-lg shadow-fuchsia-600/30 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-fuchsia-500/40 hover:brightness-110;
+  @apply btn border-ink bg-ink text-paper hover:border-accent hover:bg-accent;
 }
 @utility btn-ghost {
-  @apply btn border border-white/10 bg-white/5 text-slate-200 hover:-translate-y-0.5 hover:border-violet-400/40 hover:bg-white/10;
+  @apply btn border-line bg-transparent text-ink hover:border-ink hover:bg-card;
 }
 @utility btn-danger {
-  @apply btn border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20;
+  @apply btn border-accent/60 bg-transparent text-accent-dark hover:bg-accent-soft;
 }
 @utility btn-success {
-  @apply btn bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25 hover:-translate-y-0.5 hover:brightness-110;
+  @apply btn border-leaf bg-leaf text-white hover:bg-[#245638];
 }
-/* "Visit Official Website": warm orange-pink */
+/* "Visit Official Website": solid ink with an offset shadow, like a pressed key */
 @utility btn-visit {
-  @apply btn bg-gradient-to-r from-orange-500 via-rose-500 to-pink-500 text-white shadow-lg shadow-rose-500/30 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-rose-500/40 hover:brightness-110;
+  @apply btn border-ink bg-ink text-paper shadow-[3px_3px_0_0_var(--color-accent)] hover:-translate-x-px hover:-translate-y-px hover:shadow-[5px_5px_0_0_var(--color-accent)];
 }
-/* "Register for Tracking": cool blue-violet */
+/* "Register for Tracking": the red-pen accent */
 @utility btn-track {
-  @apply btn bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/40 hover:brightness-110;
+  @apply btn border-accent bg-accent text-white hover:border-accent-dark hover:bg-accent-dark;
 }
 
-/* ---------- Pills ---------- */
+/* ---------- Pills (filter tabs) ---------- */
 @utility pill {
-  @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition duration-200;
+  @apply inline-flex cursor-pointer items-center gap-2 rounded-md border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition duration-150;
 }
 @utility pill-active {
-  @apply pill bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/30;
+  @apply pill border-ink bg-ink text-paper;
 }
 @utility pill-idle {
-  @apply pill border border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-400/40 hover:bg-white/[0.07] hover:text-white;
+  @apply pill border-line bg-card text-ink-2 hover:border-ink hover:text-ink;
 }
 
 /* ---------- Forms ---------- */
 @utility input {
-  @apply w-full rounded-xl border border-white/10 bg-[#120c22]/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition duration-200 focus:border-violet-400 focus:bg-[#160e2b] focus:shadow-[0_0_0_4px_rgb(139_92_246_/_0.18),0_0_24px_rgb(168_85_247_/_0.35)];
+  @apply w-full rounded-md border border-line bg-card px-3 py-2.5 text-sm text-ink placeholder-ink-3/70 outline-none transition duration-150 focus:border-ink focus:shadow-[0_0_0_3px_var(--color-accent-soft)];
 }
 @utility label {
-  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400;
+  @apply mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3;
 }
-select.input option { background: #140d26; color: #e2e8f0; }
+select.input option { background: #fffcf5; color: #1d1b17; }
+
+/* Small mono caption used for meta text */
+@utility meta {
+  @apply font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3;
+}

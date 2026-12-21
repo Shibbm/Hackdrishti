@@ -27,29 +27,26 @@ export default function RegisterForm({ hackathonId, title, onRegistered }: { hac
 
   if (done)
     return (
-      <div className="glass fade-up relative flex flex-col items-center gap-3 overflow-hidden p-8 text-center lg:sticky lg:top-24">
-        <div className="pointer-events-none absolute -top-20 left-1/2 size-48 -translate-x-1/2 rounded-full bg-emerald-500/25 blur-3xl" />
-        <span className="grid size-16 place-items-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40"><CheckCircle2 className="size-9 text-emerald-400" /></span>
-        <h3 className="text-lg font-bold">You're registered for tracking!</h3>
-        <p className="text-sm text-slate-400">Your HOD can now see that you took <b className="text-slate-200">{title}</b>. Don't forget to also register on the official website.</p>
+      <div className="glass fade-up relative flex flex-col items-center gap-3 overflow-hidden !border-ink p-8 text-center shadow-[6px_6px_0_0_var(--color-leaf)] lg:sticky lg:top-24">
+        <span className="grid size-14 place-items-center rounded-full border-2 border-leaf bg-leaf-soft"><CheckCircle2 className="size-8 text-leaf" /></span>
+        <h3 className="text-2xl font-semibold">You're registered for tracking!</h3>
+        <p className="text-sm text-ink-2">Your HOD can now see that you took <b className="text-ink">{title}</b>. Don't forget to also register on the official website.</p>
         {GOOGLE_FORM_URL && (
           <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success mt-2">
             Fill Google Form (Compulsory) <ExternalLink className="size-4" />
           </a>
         )}
-        <p className="text-xs font-medium text-amber-300">{GOOGLE_FORM_NOTE}</p>
+        <p className="border-l-2 border-mustard pl-2 text-left text-xs text-ink-2">{GOOGLE_FORM_NOTE}</p>
         <button className="btn-ghost mt-2" onClick={() => setDone(false)}>Register another student</button>
       </div>
     )
 
   return (
-    <form onSubmit={submit} className="glass relative space-y-4 overflow-hidden p-6 sm:p-7 lg:sticky lg:top-24">
-      <div className="pointer-events-none absolute -right-16 -top-16 size-44 rounded-full bg-fuchsia-600/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-16 size-44 rounded-full bg-blue-600/20 blur-3xl" />
-      <div className="relative">
-        <span className="mb-3 inline-flex items-center rounded-full bg-violet-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-violet-200 ring-1 ring-violet-400/30">Tracking form</span>
-        <h3 className="text-xl font-bold">I'm taking this <span className="text-gradient">hackathon</span></h3>
-        <p className="text-sm text-slate-400">All fields are compulsory. Saved for your HOD's tracking.</p>
+    <form onSubmit={submit} className="glass relative space-y-4 overflow-hidden !border-ink p-6 shadow-[6px_6px_0_0_var(--color-ink)] sm:p-7 lg:sticky lg:top-24">
+      <div className="relative border-b border-dashed border-line pb-4">
+        <span className="stamp mb-3">Tracking form</span>
+        <h3 className="text-2xl font-semibold">I'm taking this <span className="italic text-accent">hackathon</span></h3>
+        <p className="mt-1 text-sm text-ink-2">All fields are compulsory. Saved for your HOD's tracking.</p>
       </div>
       <div><label className="label">Full Name</label><input className="input" required value={f.fullName} onChange={set('fullName')} placeholder="e.g. Sakshi Sharma" /></div>
       <div className="grid grid-cols-2 gap-3">
@@ -66,7 +63,7 @@ export default function RegisterForm({ hackathonId, title, onRegistered }: { hac
       <div><label className="label">College Email</label><input className="input" type="email" required value={f.collegeEmail} onChange={set('collegeEmail')} placeholder="name.rollno@abes.ac.in" /></div>
       {err && <ErrorBox error={err} />}
       <button className="btn-track w-full !py-3 text-base" disabled={busy}>{busy ? 'Saving…' : 'Register for Tracking'}</button>
-      <p className="text-center text-xs font-medium text-amber-300">{GOOGLE_FORM_NOTE}</p>
+      <p className="border-l-2 border-mustard pl-2 text-xs text-ink-2">{GOOGLE_FORM_NOTE}</p>
       {GOOGLE_FORM_URL && (
         <a href={GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn-success w-full">
           Fill Google Form (Compulsory) <ExternalLink className="size-4" />

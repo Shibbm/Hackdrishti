@@ -36,11 +36,11 @@ export default function RoleGate({ role, children }: { role: Role; children: Rea
   }
 
   return (
-    <form onSubmit={submit} className="glass mx-auto mt-16 max-w-md space-y-4 p-8">
-      <div className="grid size-12 place-items-center rounded-2xl bg-indigo-500/20"><KeyRound className="size-6 text-indigo-300" /></div>
+    <form onSubmit={submit} className="glass mx-auto mt-16 max-w-md space-y-4 p-8 shadow-[6px_6px_0_0_var(--color-ink)] !border-ink">
+      <div className="grid size-11 place-items-center rounded-md border-2 border-ink bg-paper"><KeyRound className="size-5 text-ink" /></div>
       <div>
-        <h1 className="text-2xl font-bold">{name} Panel</h1>
-        <p className="text-sm text-slate-400">Enter the {name} access key from the server .env</p>
+        <h1 className="text-3xl font-semibold">{name} Panel</h1>
+        <p className="mt-1 text-sm text-ink-2">Enter the {name} access key from the server .env</p>
       </div>
       <input className="input" type="password" placeholder={`${name} access key`} value={key} onChange={(e) => setKey(e.target.value)} required autoFocus />
       {err && <ErrorBox error={err} />}

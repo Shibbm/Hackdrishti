@@ -24,8 +24,11 @@ export default function App() {
           <Route path="*" element={<Empty title="Page not found" />} />
         </Routes>
       </main>
-      <footer className="border-t border-white/5 bg-black/20 px-4 py-8 text-center text-xs text-slate-500 backdrop-blur">
-        <span className="font-display text-sm font-bold text-gradient">HackDrishti</span> · Live data from Devpost, DoraHacks, Unstop, HackerEarth, MLH & Devfolio · Refreshed every 6 hours
+      <footer className="border-t-2 border-ink bg-paper py-8">
+        <div className="mx-auto flex max-w-7xl px-4 sm:px-6 flex-col gap-2 text-xs text-ink-3 sm:flex-row sm:items-baseline sm:justify-between">
+          <span><span className="font-display text-base font-semibold text-ink">Hack<span className="italic text-accent">Drishti</span></span> · Live data from Devpost, DoraHacks, Unstop, HackerEarth, MLH & Devfolio · Refreshed every 6 hours</span>
+          <span className="font-mono">Built by Shivam Singh Chauhan</span>
+        </div>
       </footer>
     </BrowserRouter>
   )

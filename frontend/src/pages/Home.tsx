@@ -38,59 +38,70 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
-      <section className="relative pt-8 text-center sm:pt-14">
-        <p className="fade-up mx-auto mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-1.5 text-[11px] font-semibold text-violet-200 backdrop-blur sm:text-xs">
-          <Sparkles className="size-3.5 shrink-0 text-fuchsia-300" />
-          <span className="truncate">Devpost · DoraHacks · Unstop · HackerEarth · MLH · Devfolio · Meetup</span>
-        </p>
-        <h1 className="fade-up delay-1 font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl lg:text-8xl">
-          <span className="text-gradient-animated">HackDrishti</span>
-        </h1>
-        <p className="fade-up delay-2 mt-4 font-display text-xl font-bold text-white sm:text-3xl">Never Miss a Hackathon Again</p>
-        <p className="fade-up delay-2 mx-auto mt-3 max-w-xl text-sm text-slate-400 sm:text-base">Real listings pulled straight from the official platforms and refreshed every 6 hours. Click any card to open its official website.</p>
+      <section className="grid gap-10 border-b-2 border-ink pb-10 pt-4 sm:pt-8 lg:grid-cols-[1.35fr_1fr] lg:items-end lg:gap-16">
+        <div className="fade-up min-w-0">
+          <p className="meta mb-6 flex max-w-full items-center gap-2">
+            <Sparkles className="size-3.5 shrink-0 text-accent" />
+            <span className="truncate">Devpost · DoraHacks · Unstop · HackerEarth · MLH · Devfolio · Meetup</span>
+          </p>
+          <h1 className="font-display text-[3.4rem] font-semibold leading-[0.92] tracking-[-0.03em] sm:text-8xl lg:text-[7.5rem]">
+            <span className="text-gradient-animated">Hack<span className="italic text-accent">Drishti</span></span>
+          </h1>
+          <p className="mt-6 font-display text-2xl font-medium leading-tight text-ink sm:text-4xl">
+            Never Miss a Hackathon{' '}
+            <span className="scribble italic">
+              Again
+              <svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M3 13 C 40 5, 75 4, 110 9 S 170 15, 197 6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+              </svg>
+            </span>
+          </p>
+          <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-ink-2">Real listings pulled straight from the official platforms and refreshed every 6 hours. Click any card to open its official website.</p>
+        </div>
 
-        <div className="fade-up delay-3 mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-          {[
-            { icon: Flame, label: 'Live Hackathons', value: stats.live, tone: 'from-violet-500 to-fuchsia-500', glow: 'shadow-fuchsia-500/30' },
-            { icon: Users, label: 'Total Students Registered', value: stats.participants, tone: 'from-blue-500 to-indigo-500', glow: 'shadow-blue-500/30' },
-            { icon: CalendarClock, label: 'Upcoming Deadlines', value: stats.deadlines, tone: 'from-orange-500 to-rose-500', glow: 'shadow-rose-500/30', hint: 'next 7 days' },
-          ].map((s) => (
-            <div key={s.label} className="glass-card flex items-center gap-4 p-4 text-left sm:p-5">
-              <span className={`grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${s.tone} shadow-lg ${s.glow}`}>
-                <s.icon className="size-6 text-white" />
-              </span>
-              <div className="min-w-0">
-                <div className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-                  {s.value === null ? <span className="inline-block h-7 w-14 animate-pulse rounded-lg bg-white/10 align-middle" /> : s.value.toLocaleString('en-IN')}
-                </div>
-                <div className="text-xs font-medium leading-snug text-slate-400">{s.label}{s.hint ? ` · ${s.hint}` : ''}</div>
+        <div className="fade-up delay-2 relative min-w-0">
+          <span className="stamp absolute -top-3 right-2 bg-paper">Refreshed every 6 hrs</span>
+          <dl className="rounded-[10px] border-2 border-ink bg-card shadow-[6px_6px_0_0_var(--color-ink)]">
+            {[
+              { icon: Flame, label: 'Live Hackathons', value: stats.live },
+              { icon: Users, label: 'Total Students Registered', value: stats.participants },
+              { icon: CalendarClock, label: 'Upcoming Deadlines', value: stats.deadlines, hint: 'next 7 days' },
+            ].map((s, i) => (
+              <div key={s.label} className={`flex items-center justify-between gap-4 px-5 py-4 ${i > 0 ? 'border-t border-dashed border-line' : ''}`}>
+                <dt className="flex min-w-0 items-center gap-2.5 text-sm text-ink-2">
+                  <s.icon className="size-4 shrink-0 text-ink-3" />
+                  <span>{s.label}{s.hint ? <span className="text-ink-3"> · {s.hint}</span> : null}</span>
+                </dt>
+                <dd className="font-display text-3xl font-semibold tabular-nums text-ink sm:text-4xl">
+                  {s.value === null ? <span className="inline-block h-7 w-14 animate-pulse rounded bg-paper-2 align-middle" /> : s.value.toLocaleString('en-IN')}
+                </dd>
               </div>
-            </div>
-          ))}
+            ))}
+          </dl>
         </div>
       </section>
 
-      <section className="glass flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center">
+      <section className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:pb-0">
           {TABS.map((t) => (
             <button key={t.id} onClick={() => setStatus(t.id)}
               className={status === t.id ? 'pill-active' : 'pill-idle'}>
-              {t.id === 'ongoing' && <span className="live-dot size-2 rounded-full bg-emerald-400" />}
+              {t.id === 'ongoing' && <span className="live-dot size-1.5 rounded-full bg-leaf" />}
               {t.label}
-              {data && <span className="rounded-full bg-black/25 px-2 py-0.5 text-xs">{data.counts[t.count]}</span>}
+              {data && <span className="font-mono text-[11px] opacity-70">{data.counts[t.count]}</span>}
             </button>
           ))}
         </div>
         <form className="flex flex-1 flex-wrap gap-2 sm:flex-nowrap lg:justify-end" onSubmit={(e) => { e.preventDefault(); setQuery(q) }}>
           <div className="relative min-w-0 flex-1 basis-full sm:basis-0 lg:max-w-xs">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-            <input className="input !rounded-full pl-9" placeholder="Search hackathons…" value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => setQuery(q)} />
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+            <input className="input pl-9" placeholder="Search hackathons…" value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => setQuery(q)} />
           </div>
-          <select className="input !w-auto flex-1 !rounded-full sm:flex-none" value={source} onChange={(e) => setSource(e.target.value)}>
+          <select className="input !w-auto flex-1 sm:flex-none" value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="">All sources</option>
             {SOURCES.map((s) => <option key={s}>{s}</option>)}
           </select>
-          <select className="input !w-auto flex-1 !rounded-full sm:flex-none" value={mode} onChange={(e) => setMode(e.target.value)}>
+          <select className="input !w-auto flex-1 sm:flex-none" value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="">Any mode</option>
             <option>Online</option><option>Offline</option><option>Hybrid</option>
           </select>
@@ -104,7 +115,7 @@ export default function Home() {
       ) : data && data.hackathons.length === 0 ? (
         <Empty text="None of the live sources currently list a hackathon matching this filter. Data refreshes every 6 hours." />
       ) : (
-        <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'opacity-60' : ''} transition-opacity`}>
+        <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'opacity-60' : ''} transition-opacity`}>
           {data?.hackathons.map((h) => <HackathonCard key={h._id} h={h} />)}
         </div>
       )}

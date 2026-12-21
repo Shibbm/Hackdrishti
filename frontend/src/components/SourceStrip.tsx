@@ -4,13 +4,13 @@ import { timeAgo } from '../lib/format'
 export default function SourceStrip({ data }: { data: LiveResponse }) {
   const entries = Object.entries(data.sources || {})
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-300">
-        <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> Live · updated {timeAgo(data.fetchedAt)}
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-2 font-mono text-[11px] text-ink-3">
+      <span className="mr-2 inline-flex items-center gap-1.5 rounded-[4px] bg-leaf-soft px-2 py-1 font-semibold text-leaf">
+        <span className="live-dot size-1.5 rounded-full bg-leaf" /> Live · updated {timeAgo(data.fetchedAt)}
       </span>
       {entries.map(([name, r]) => (
         <span key={name} title={r.error || `${r.count} live`}
-          className={`rounded-full px-2.5 py-1 ring-1 ${r.ok ? 'ring-white/10' : 'text-rose-300 ring-rose-400/30'}`}>
+          className={`px-1.5 py-1 after:ml-2.5 after:text-line after:content-['/'] last:after:content-none ${r.ok ? '' : 'text-accent line-through decoration-accent/50'}`}>
           {name} {r.ok ? `· ${r.count}` : '· unavailable'}
         </span>
       ))}

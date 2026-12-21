@@ -37,12 +37,12 @@ export const timeAgo = (d?: string | null) => {
 }
 
 export const SOURCE_COLORS: Record<string, string> = {
-  Devpost: 'bg-sky-500/15 text-sky-300 ring-sky-400/30',
-  DoraHacks: 'bg-orange-500/15 text-orange-300 ring-orange-400/30',
-  Unstop: 'bg-blue-500/15 text-blue-300 ring-blue-400/30',
-  HackerEarth: 'bg-indigo-500/15 text-indigo-300 ring-indigo-400/30',
-  MLH: 'bg-rose-500/15 text-rose-300 ring-rose-400/30',
-  Devfolio: 'bg-teal-500/15 text-teal-300 ring-teal-400/30',
-  Meetup: 'bg-red-500/15 text-red-300 ring-red-400/30',
-  'Official Site': 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/30',
+  Devpost: 'bg-[#2c6e8f]',
+  DoraHacks: 'bg-[#d0771b]',
+  Unstop: 'bg-[#3f5a9e]',
+  HackerEarth: 'bg-[#5b4b8a]',
+  MLH: 'bg-[#c2372b]',
+  Devfolio: 'bg-[#2f8072]',
+  Meetup: 'bg-[#b5384f]',
+  'Official Site': 'bg-[#2d6a45]',
 }
