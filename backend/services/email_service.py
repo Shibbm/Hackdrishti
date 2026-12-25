@@ -11,8 +11,8 @@ from services.hackathon_fetcher import to_date
 
 log = logging.getLogger("hackdrishti.email")
 IMG_TAG = "img"  # HTML image tag used in the email cards
-# Production frontend for the "Register your participation" link (old e38a8381 preview URL is deleted).
-PORTAL_URL = "https://frontend-vlrid-seven-97.vercel.app"
+# Live frontend for the "Register your participation" link in student and HOD mails.
+PORTAL_URL = "https://hackdrishti-shivam-singh-chauhans-projects-e38a8381.vercel.app"
 
 
 def _esc(v) -> str:
