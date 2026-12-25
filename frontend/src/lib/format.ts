@@ -45,4 +45,9 @@ export const SOURCE_COLORS: Record<string, string> = {
   Devfolio: 'bg-[#2f8072]',
   Meetup: 'bg-[#b5384f]',
   'Official Site': 'bg-[#2d6a45]',
+  Cutshort: 'bg-[#7a4a86]',
+  Internshala: 'bg-[#1f7fa8]',
+  GullyHire: 'bg-[#b06a1e]',
+  'India-Tech-Internships': 'bg-[#1d1b17]',
+  'Summer-2026-Internships': 'bg-[#4d5b6b]',
 }

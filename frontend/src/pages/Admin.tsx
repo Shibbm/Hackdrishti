@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, Send, X } from 'lucide-react'
 import RoleGate from '../components/RoleGate'
+import AdminInternships from '../components/AdminInternships'
+import PanelTabs from '../components/PanelTabs'
 import HackathonCard from '../components/HackathonCard'
 import SourceStrip from '../components/SourceStrip'
 import SelectionStatus from '../components/SelectionStatus'
@@ -110,6 +112,16 @@ function AdminPanel() {
   )
 }
 
+function AdminTabs() {
+  const [tab, setTab] = useState<'hackathons' | 'internships'>('hackathons')
+  return (
+    <div className="space-y-6">
+      <PanelTabs tabs={[['hackathons', 'Hackathons'], ['internships', 'Internships']]} value={tab} onChange={setTab} />
+      {tab === 'hackathons' ? <AdminPanel /> : <AdminInternships />}
+    </div>
+  )
+}
+
 export default function Admin() {
-  return <RoleGate role="admin"><AdminPanel /></RoleGate>
+  return <RoleGate role="admin"><AdminTabs /></RoleGate>
 }

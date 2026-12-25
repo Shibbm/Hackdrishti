@@ -8,6 +8,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from config import settings
 from services.email_service import send_scheduled_digest
 from services.hackathon_store import refresh_hackathons
+from services.internship_store import refresh_internships
 
 log = logging.getLogger("hackdrishti.scheduler")
 scheduler = BackgroundScheduler(timezone=settings.timezone)
@@ -20,6 +21,13 @@ def _refresh_job():
         log.error("[cron] refresh failed: %s", e)
 
 
+def _internship_job():
+    try:
+        refresh_internships("cron")
+    except Exception as e:  # noqa: BLE001
+        log.error("[cron] internship refresh failed: %s", e)
+
+
 def _mail_job():
     try:
         send_scheduled_digest()
@@ -29,6 +37,8 @@ def _mail_job():
 
 def start_scheduler() -> None:
     scheduler.add_job(_refresh_job, IntervalTrigger(hours=settings.refresh_hours), id="hackathon-refresh",
+                      max_instances=1, coalesce=True, replace_existing=True)
+    scheduler.add_job(_internship_job, IntervalTrigger(hours=settings.refresh_hours), id="internship-refresh",
                       max_instances=1, coalesce=True, replace_existing=True)
     scheduler.add_job(_mail_job, CronTrigger(day_of_week=settings.mail_days, hour=settings.mail_hour,
                                              minute=settings.mail_minute, timezone=settings.timezone),

@@ -11,7 +11,7 @@ export const keyStore = {
   clear: (role: Role) => localStorage.removeItem(`hr_${role}_key`),
 }
 
-async function req<T>(path: string, opts: RequestInit & { role?: Role } = {}): Promise<T> {
+export async function req<T>(path: string, opts: RequestInit & { role?: Role } = {}): Promise<T> {
   const { role, ...init } = opts
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (role) headers['x-access-key'] = keyStore.get(role)

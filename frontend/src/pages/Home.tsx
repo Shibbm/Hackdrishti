@@ -3,6 +3,7 @@ import { CalendarClock, Flame, Search, Sparkles, Users } from 'lucide-react'
 import HackathonCard from '../components/HackathonCard'
 import { Empty, ErrorBox, Loader } from '../components/States'
 import SourceStrip from '../components/SourceStrip'
+import HomeTabs from '../components/HomeTabs'
 import { useLive } from '../lib/useLive'
 import { getLiveSnapshot } from '../lib/api'
 
@@ -38,6 +39,7 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
+      <HomeTabs />
       <section className="grid gap-10 border-b-2 border-ink pb-10 pt-4 sm:pt-8 lg:grid-cols-[1.35fr_1fr] lg:items-end lg:gap-16">
         <div className="fade-up min-w-0">
           <p className="meta mb-6 flex max-w-full items-center gap-2">

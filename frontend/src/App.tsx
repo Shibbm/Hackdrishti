@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
+import Internships from './pages/Internships'
 import HackathonDetail from './pages/HackathonDetail'
 import Admin from './pages/Admin'
 import Hod from './pages/Hod'
@@ -18,6 +19,7 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 fade-up">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/internships" element={<Internships />} />
           <Route path="/hackathon/:id" element={<HackathonDetail />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/hod" element={<Hod />} />

@@ -75,6 +75,35 @@ mail then goes from `onboarding@resend.dev` to that address only. After verifyin
 - **Status is computed on the backend from real dates:** `upcoming` (start in the future), `ongoing` (started, deadline not passed), `endingSoon` (deadline within `ENDING_SOON_DAYS`, default 3).
 - Auto-refresh every 6 hours (APScheduler), plus on startup, plus on demand when data is older than 6 hours.
 
+## Internships module
+`backend/services/internship_fetcher.py` reads real internships only, every 6 hours (APScheduler), on startup and on demand.
+
+| Source | How |
+|---|---|
+| Unstop | Public search API behind unstop.com/internships |
+| Cutshort | JSON embedded in cutshort.io/jobs/internship-jobs, read with BeautifulSoup. Posts older than a year are skipped |
+| India-Tech-Internships | Raw README of `iitian-vibes/India-Tech-Internships` (CC BY 4.0) |
+| Summer-2026-Internships | Raw README of `SimplifyJobs/Summer2026-Internships`, only rows for India or open remote |
+| GullyHire | Raw README of `Paulie-Aditya/india-internships-and-fresher-jobs`, newest rows (link back to gullyhire.in required) |
+| Internshala | Backup: only when Unstop or Cutshort fails, or fewer than 40 internships came in |
+
+- If a source fails, its last real rows stay (up to 14 days or until the closing date) and the other sources still update.
+- Values a source does not give stay "Not disclosed", "Not specified" or "Until filled". The stipend filter hides rows without a known stipend.
+- Test: `cd backend` then `python -m services.internship_fetcher`
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/api/internships?domain=&mode=&stipend_min=&search=&location=&status=` | public |
+| GET | `/api/internships/top5` | public |
+| GET | `/api/internships/refresh` | public, 3 per 10 minutes |
+| POST | `/api/internships/apply` | student, for HOD tracking |
+| POST | `/api/admin/select-internships` `{ids, note}` | admin |
+| POST | `/api/hod/approve-internships` `{ids, action}` | hod |
+| POST | `/api/hod/internships/test-mail` | hod |
+| GET | `/api/hod/internship-selections` · `/api/hod/internship-applications` | hod |
+
+The Monday & Thursday 10 AM mail has two sections: Top 5 Hackathons and Top 5 Internships, both only after HOD approval.
+
 ## API
 | Method | Path | Who |
 |---|---|---|

@@ -16,6 +16,7 @@ export default function Navbar() {
         </NavLink>
         <nav className="ml-auto flex items-center gap-0.5 sm:gap-1">
           <NavLink to="/" end className={link}>Hackathons</NavLink>
+          <span className="hidden sm:block"><NavLink to="/internships" className={link}>Internships</NavLink></span>
           <NavLink to="/admin" className={link}>Admin</NavLink>
           <NavLink to="/hod" className={link}>HOD</NavLink>
         </nav>

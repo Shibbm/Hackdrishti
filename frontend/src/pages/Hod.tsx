@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarCheck2, CheckCircle2, Download, ExternalLink, MailCheck, Search, XCircle } from 'lucide-react'
 import RoleGate from '../components/RoleGate'
+import { InternshipApprovals, InternshipTracking } from '../components/HodInternships'
 import SelectionStatus from '../components/SelectionStatus'
 import { Cover } from '../components/HackathonCard'
 import { SourceBadge } from '../components/Badges'
@@ -9,7 +10,7 @@ import { api } from '../lib/api'
 import type { MailLog, Registration, Selection } from '../lib/types'
 import { fmtDate, timeLeft } from '../lib/format'
 
-type Tab = 'approvals' | 'tracking' | 'mails'
+type Tab = 'approvals' | 'internships' | 'tracking' | 'mails'
 
 function SelectionCard({ s, onChange, students }: { s: Selection; onChange: () => void; students: string[] }) {
   const [busy, setBusy] = useState<string | null>(null)
@@ -185,20 +186,26 @@ function Mails() {
 
 function HodPanel() {
   const [tab, setTab] = useState<Tab>('approvals')
-  const TABS: [Tab, string][] = [['approvals', 'Top 5 Approvals'], ['tracking', 'Student Tracking'], ['mails', 'Mail Log']]
+  const TABS: [Tab, string][] = [['approvals', 'Top 5 Approvals'], ['internships', 'Internships'], ['tracking', 'Student Tracking'], ['mails', 'Mail Log']]
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-4xl font-semibold tracking-tight">HOD Panel</h1>
         <p className="text-sm text-ink-2">Review the Admin's Top 5, schedule the student mail, and track who took which hackathon.</p>
       </div>
-      <div className="flex w-fit gap-1 border-b-2 border-ink">
+      <div className="flex w-fit max-w-full gap-1 overflow-x-auto overflow-y-hidden border-b-2 border-ink">
         {TABS.map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={`-mb-[2px] rounded-t-md border-2 px-4 py-2 text-sm font-semibold transition ${tab === id ? 'border-ink border-b-paper bg-paper text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{label}</button>
+          <button key={id} onClick={() => setTab(id)} className={`-mb-[2px] whitespace-nowrap rounded-t-md border-2 px-4 py-2 text-sm font-semibold transition ${tab === id ? 'border-ink border-b-paper bg-paper text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{label}</button>
         ))}
       </div>
       {tab === 'approvals' && <Approvals />}
-      {tab === 'tracking' && <Tracking />}
+      {tab === 'internships' && <InternshipApprovals />}
+      {tab === 'tracking' && (
+        <div className="space-y-10">
+          <section className="space-y-4"><h2 className="text-2xl font-semibold">Hackathons</h2><Tracking /></section>
+          <section className="space-y-4"><h2 className="text-2xl font-semibold">Internships</h2><InternshipTracking /></section>
+        </div>
+      )}
       {tab === 'mails' && <Mails />}
     </div>
   )

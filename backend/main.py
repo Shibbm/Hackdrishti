@@ -15,8 +15,9 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from config import check_settings, settings
 from database import ensure_indexes, get_db, utcnow
-from routes import admin, auth, hackathons, hod, registrations
+from routes import admin, auth, hackathons, hod, internships, registrations
 from services.hackathon_store import is_stale, refresh_in_background
+from services.internship_store import ensure_internship_indexes, internships_stale, refresh_internships_in_background
 from services.scheduler import start_scheduler, stop_scheduler
 from email_service import get_top5_upcoming, send_hod_mail, send_student_mail
 from scheduler import start_approval_scheduler, stop_approval_scheduler
@@ -32,10 +33,13 @@ async def lifespan(app: FastAPI):
     check_settings()
     get_db()
     ensure_indexes()
+    ensure_internship_indexes()
     start_scheduler()
     start_approval_scheduler()
     if is_stale():
         refresh_in_background("startup")
+    if internships_stale():
+        refresh_internships_in_background("startup")
     yield
     stop_scheduler()
     stop_approval_scheduler()
@@ -77,7 +81,7 @@ def health():
     return {"ok": True, "time": utcnow().isoformat()}
 
 
-for r in (auth.router, hackathons.router, registrations.router, admin.router, hod.router):
+for r in (auth.router, hackathons.router, registrations.router, admin.router, hod.router, *internships.routers):
     app.include_router(r)
 
 

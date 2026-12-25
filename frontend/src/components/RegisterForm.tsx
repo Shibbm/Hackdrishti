@@ -6,7 +6,7 @@ import { GOOGLE_FORM_NOTE, GOOGLE_FORM_URL } from '../lib/googleForm'
 import type { Registration } from '../lib/types'
 
 const EMPTY = { fullName: '', rollNo: '', branch: '', section: '', collegeEmail: '' }
-const BRANCHES = ['CSE', 'CSE (AI&ML)', 'CSE (DS)', 'CS', 'IT', 'CSIT', 'ECE', 'EN', 'ME', 'CE', 'MCA']
+export const BRANCHES = ['CSE', 'CSE (AI&ML)', 'CSE (DS)', 'CS', 'IT', 'CSIT', 'ECE', 'EN', 'ME', 'CE', 'MCA']
 
 export default function RegisterForm({ hackathonId, title, onRegistered }: { hackathonId: string; title: string; onRegistered?: (reg: Registration) => void }) {
   const [f, setF] = useState(EMPTY)
