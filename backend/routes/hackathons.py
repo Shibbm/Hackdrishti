@@ -28,8 +28,8 @@ def live_hackathons():
 
 @router.post("/refresh")
 def refresh_now():
-    items = refresh_hackathons(force=True)
-    return {"ok": True, "count": len(items)}
+    result = refresh_hackathons(force=True)
+    return {"ok": result.get("status") == "ok", "count": result.get("count", 0)}
 
 @router.get("/status")
 def status():

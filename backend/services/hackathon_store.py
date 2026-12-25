@@ -63,7 +63,9 @@ def with_status(items):
         out.append(h)
     return out
 
-def refresh_hackathons():
+def refresh_hackathons(reason="", force=False):
+    """Fetch every source now. `reason` and `force` are accepted for the callers
+    (scheduler, POST /refresh); a refresh always runs, whatever they are."""
     global CACHE
     try:
         result = fetch_all_live_hackathons()
